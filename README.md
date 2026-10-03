@@ -4,8 +4,6 @@ An insurance claim agent that can talk, listen, see damage through your camera, 
 
 The agent records details in a field notebook, checks mock policy records, and asks for missing information. A background agent team applies intake rules and prepares a downloadable claim packet with notes, captured evidence, and illustrations for human review.
 
-![Notebook and evidence example from the original voice and camera interface](assets/insurance-claim-live-agent-team-notebook.png)
-
 ## Features
 
 * **Live conversation:** speak or type, with live transcripts.
