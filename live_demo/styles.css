@@ -1067,3 +1067,19 @@ h1 {
   .team-feed { max-height: 160px; overflow: auto; }
   .notebook { min-height: 600px; padding-right: 20px; }
 }
+
+/* Product surface: preserve existing media and interaction components. */
+:root { --hand: Inter, system-ui, sans-serif; }
+body { background: #f3f6f8; color: #132d45; font-family: Inter, system-ui, sans-serif; }
+.desk { max-width: 1600px; }
+.desk-bar { border-bottom: 1px solid #dce5e8; padding-bottom: 22px; }
+.brand h1 { font-family: Inter, system-ui, sans-serif; color:#132d45; font-size:25px; letter-spacing:-.7px; }
+.brand-mark { background:#087e83; transform:none; border-radius:8px; }
+.card, .notebook { background:white; border:1px solid #dce5e8; border-radius:14px; box-shadow:0 5px 18px #193d4e06; transform:none; }
+.notebook { background-image:none; padding:22px; min-height:600px; }
+.holes, .pen-nib { display:none; }
+.page-head, .notes, .notes input, .note-value, .note-label { font-family:Inter,system-ui,sans-serif; }
+.page-head { color:#5c6f7b; border-bottom:1px solid #dce5e8; padding-bottom:14px; }
+.card-kicker { font-family:Inter,system-ui,sans-serif; color:#132d45; font-weight:650; }
+.stamp { transform:none; font-family:Inter,system-ui,sans-serif; border-radius:8px; }
+.ghost-button { text-decoration:none; border-radius:8px; }

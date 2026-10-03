@@ -1,0 +1,9 @@
+{
+  "name": "smartclaimai-client-tests",
+  "private": true,
+  "scripts": {
+    "test": "node tests/client-regressions.cjs && node tests/avatar-player.cjs && node tests/audio-worklet.cjs && node tests/portal-regressions.cjs",
+    "test:portal-integration": "node tests/portal-integration.cjs"
+  },
+  "devDependencies": {"jsdom": "^26.1.0"}
+}
