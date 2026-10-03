@@ -274,6 +274,24 @@ class PlatformTests(unittest.TestCase):
             self.assertEqual(self.client.post("/api/auth/login", json={"email": email, "password": self.password}).status_code, 401)
         self.assertEqual(self.client.post("/api/auth/login", json={"email": email, "password": self.password}).status_code, 429)
 
+    def test_provisioning_validation_never_echoes_password(self):
+        with self.assertRaises(ValueError) as raised:
+            Credentials(email="test@example.test", password="Short@9")
+        self.assertNotIn("Short@9", str(raised.exception))
+
+    def test_evidence_projection_uses_owned_database_policy(self):
+        row = self.create()
+        url = "/api/claims/" + row["id"]
+        response = self.client.patch(url, json={"version": 0, "date_of_loss": "2026-09-17", "loss_location": "Hall", "loss_description": "A pipe burst"})
+        self.assertEqual(response.status_code, 200, response.text)
+        intake = s.sessions[row["id"]]
+        # Reproduce the previous unscoped refresh using the demo-only lookup.
+        unscoped = s.build_workflow_state(intake.last_workflow["normalized_claim"], intake.last_workflow["claim_classification"])
+        self.assertTrue(any("Policy number needs verification" in f["message"] for f in unscoped["coverage_evidence_decision"]["findings"]))
+        s._refresh_evidence_projection(intake)
+        findings = intake.last_workflow["coverage_evidence_decision"]["findings"]
+        self.assertFalse(any("Policy number needs verification" in f["message"] for f in findings))
+
     def test_complete_controlled_claim_packet_and_restart(self):
         from types import SimpleNamespace as NS
         row = self.create()

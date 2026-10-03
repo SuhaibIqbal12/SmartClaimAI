@@ -962,10 +962,12 @@ def set_camera_mode(session: IntakeSession, enabled: bool) -> bool:
 
 def _refresh_evidence_projection(session: IntakeSession):
     if session.last_workflow:
-        session.last_workflow = build_workflow_state(
-            session.last_workflow["normalized_claim"], session.last_workflow["claim_classification"],
-            [{"id": p["id"], "document_types": p.get("document_types", [])} for p in session.evidence_photos],
-        )
+        context = policy_provider(lambda number: platform.scoped_lookup(session.durable_claimant_id, number)) if platform is not None and hasattr(session, "durable_claimant_id") else contextlib.nullcontext()
+        with context:
+            session.last_workflow = build_workflow_state(
+                session.last_workflow["normalized_claim"], session.last_workflow["claim_classification"],
+                [{"id": p["id"], "document_types": p.get("document_types", [])} for p in session.evidence_photos],
+            )
 
 
 async def _analyze_photo(session: IntakeSession, photo: dict[str, Any], *, manual_retry=False) -> dict[str, Any]:
