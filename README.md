@@ -13,7 +13,7 @@ SmartClaimAI collects incident facts through voice, text, camera captures and fi
 - Private original-image storage with integrity hashes; originals are saved before analysis. AI analysis never certifies authenticity.
 - Existing voice, camera, AudioWorklet, avatar, transcript deduplication and provider-failure recovery paths retained.
 
-**Verification limits:** relational/API behavior is tested with isolated SQLite fixtures; actual MySQL runtime is blocked in the implementation environment. Browser execution and physical media devices are not verified. No Gemini key is available here. See [PRODUCT_AUDIT.md](PRODUCT_AUDIT.md) for exact results and remaining acceptance checks. This is a product foundation awaiting those checks, not a verified production release.
+**Verification limits:** relational/API behavior is tested with isolated SQLite fixtures and actual MySQL 8.4 in GitHub CI. Local MySQL socket creation remains blocked. Browser execution and physical media devices are not verified. No Gemini key is available here. See [PRODUCT_AUDIT.md](PRODUCT_AUDIT.md) for exact results and remaining acceptance checks. This is a product foundation awaiting those checks, not a verified production release.
 
 ## Choose a mode
 
@@ -62,7 +62,7 @@ npm run test:portal-integration
 
 The portal integration tests emulate the DOM and call real FastAPI routes with TestClient. They do not prove physical-browser/device compatibility. For MySQL tests, create a dedicated `smartclaim_test` database and set `SMARTCLAIM_TEST_DATABASE_URL`; see setup instructions. Never point tests at production.
 
-Historical reliability reports remain in `AUDIT.md`, `CURRENT_AUDIT.md`, `FAILURE_RECOVERY.md` and `CUSTOMER_RELIABILITY_AUDIT.md`. Their counts describe earlier versions; the current results are in `PRODUCT_AUDIT.md`.
+Historical reliability reports remain in `AUDIT.md`, `CURRENT_AUDIT.md`, `FAILURE_RECOVERY.md` and `CUSTOMER_RELIABILITY_AUDIT.md`. Their counts describe earlier versions; the current results are in `PRODUCT_AUDIT.md`: 217 local checks and 243 checks in MySQL CI passed, with zero failures/errors/skips.
 
 ## Optional live avatar
 

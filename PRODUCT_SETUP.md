@@ -69,7 +69,7 @@ $env:SMARTCLAIM_TEST_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
 npm run test:portal-integration
 ```
 
-For actual MySQL integration, create a separate disposable `smartclaim_test` database and grant a test account rights to it. Set `SMARTCLAIM_TEST_DATABASE_URL` securely to that URL using the same prompt pattern, then run the Python suite. The suite refuses database names not starting with `smartclaim_test`, applies migrations and creates fictional fixtures. Never point it at a customer database. It runs a second copy of the platform tests against MySQL. That run has NOT BEEN VERIFIED in the implementation environment.
+For actual MySQL integration, create a separate disposable `smartclaim_test` database and grant a test account rights to it. Set `SMARTCLAIM_TEST_DATABASE_URL` securely to that URL using the same prompt pattern, then run the Python suite. The suite refuses database names not starting with `smartclaim_test`, applies migrations and creates fictional fixtures. Never point it at a customer database. It runs a second copy of the platform tests against MySQL. GitHub CI has passed this suite against MySQL 8.4. Your local installation still needs its own acceptance run.
 
 ## Manual acceptance
 
