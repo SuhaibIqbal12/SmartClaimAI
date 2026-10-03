@@ -1,0 +1,13 @@
+SmartClaimAI
+
+Derived from the insurance_claim_live_agent_team example in
+Shubhamsaboo/awesome-llm-apps:
+https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/voice_ai_agents/insurance_claim_live_agent_team
+
+Original project source is distributed under the Apache License 2.0.
+The included LICENSE and original source notices are retained.
+
+This derivative contains reliability, state handling, media lifecycle,
+failure recovery, regression testing, and customer-facing notice changes
+prepared for SuhaibIqbal12. Details are in the included audit reports.
+A new repository history does not change the origin of inherited code.

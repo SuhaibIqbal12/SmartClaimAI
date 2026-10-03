@@ -1,0 +1,193 @@
+Latest follow-up: before 146 passed; after 159 passed; 0 failed/errors/skipped; 1 existing warning.
+
+recovery-python.txt
+/workspace/scratch/f2cb11ea7349/review-venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_concurrent_photo_retries_only_analyze_once (test_audit.AuditAsyncTests.test_concurrent_photo_retries_only_analyze_once) ... ok
+test_duplicate_http_turn_still_reports_failed_update (test_audit.AuditAsyncTests.test_duplicate_http_turn_still_reports_failed_update) ... ok
+test_failed_capture_publication_leaves_original_retryable (test_audit.AuditAsyncTests.test_failed_capture_publication_leaves_original_retryable) ... ok
+test_reset_cancels_http_photo_analysis (test_audit.AuditAsyncTests.test_reset_cancels_http_photo_analysis) ... ok
+test_actual_adk_classifier_failure_preserves_validated_extraction (test_audit.AuditGraphTests.test_actual_adk_classifier_failure_preserves_validated_extraction) ... Executing <Task finished name='Task-25' coro=<AuditGraphTests.test_actual_adk_classifier_failure_preserves_validated_extraction() done, defined at /workspace/scratch/f2cb11ea7349/project-review/voice_ai_agents/insurance_claim_live_agent_team/tests/test_audit.py:141> result=None created at /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py:100> took 0.120 seconds
+ok
+test_actual_adk_runner_projects_all_facts_and_registered_evidence (test_audit.AuditGraphTests.test_actual_adk_runner_projects_all_facts_and_registered_evidence) ... ok
+test_missing_credentials_fails_before_sdk_or_runner_construction (test_audit.AuditGraphTests.test_missing_credentials_fails_before_sdk_or_runner_construction) ... ok
+test_chunked_api_body_cannot_bypass_size_limit (test_audit.AuditSecurityTests.test_chunked_api_body_cannot_bypass_size_limit) ... ok
+test_small_streamed_message_body_still_parses (test_audit.AuditSecurityTests.test_small_streamed_message_body_still_parses) ... ok
+test_empty_intake_does_not_claim_gemini_extraction (test_audit.AuditStateTests.test_empty_intake_does_not_claim_gemini_extraction) ... ok
+test_incident_description_is_not_a_police_report (test_audit.AuditStateTests.test_incident_description_is_not_a_police_report) ... ok
+test_incident_time_and_damage_reach_notebook_fields (test_audit.AuditStateTests.test_incident_time_and_damage_reach_notebook_fields) ... ok
+test_packet_preserves_all_supplied_structured_facts (test_audit.AuditStateTests.test_packet_preserves_all_supplied_structured_facts) ... ok
+test_reporting_date_error_does_not_clear_valid_incident_date (test_audit.AuditStateTests.test_reporting_date_error_does_not_clear_valid_incident_date) ... ok
+test_avatar_changes_only_output_and_appearance (test_avatar.AvatarConfigTests.test_avatar_changes_only_output_and_appearance) ... ok
+test_avatar_client_is_separate_and_uses_adc (test_avatar.AvatarConfigTests.test_avatar_client_is_separate_and_uses_adc) ... ok
+test_custom_portrait_and_matched_voice_are_sent (test_avatar.AvatarConfigTests.test_custom_portrait_and_matched_voice_are_sent) ... ok
+test_custom_reference_is_loaded_from_configured_path (test_avatar.AvatarConfigTests.test_custom_reference_is_loaded_from_configured_path) ... ok
+test_health_does_not_advertise_partial_configuration (test_avatar.AvatarConfigTests.test_health_does_not_advertise_partial_configuration) ... ok
+test_video_cannot_reach_pcm_playback (test_avatar.AvatarConfigTests.test_video_cannot_reach_pcm_playback) ... ok
+test_voice_retains_existing_client (test_avatar.AvatarConfigTests.test_voice_retains_existing_client) ... ok
+test_failed_extraction_packet_preserves_unprocessed_dialogue (test_failure_recovery.RecoveryStateTests.test_failed_extraction_packet_preserves_unprocessed_dialogue) ... incident=52c9dadeb175 operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2291
+ok
+test_finalization_reports_actual_blockers_and_no_future_promise (test_failure_recovery.RecoveryStateTests.test_finalization_reports_actual_blockers_and_no_future_promise) ... ok
+test_live_instructions_require_readiness_and_no_notification_promises (test_failure_recovery.RecoveryStateTests.test_live_instructions_require_readiness_and_no_notification_promises) ... ok
+test_paused_finalization_does_not_reask_already_spoken_contact (test_failure_recovery.RecoveryStateTests.test_paused_finalization_does_not_reask_already_spoken_contact) ... ok
+test_explicit_retry_cannot_bypass_cooldown (test_failure_recovery.RecoveryTests.test_explicit_retry_cannot_bypass_cooldown) ... incident=416963b3e047 operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2291
+ok
+test_explicit_retry_resumes_latest_transcript_once (test_failure_recovery.RecoveryTests.test_explicit_retry_resumes_latest_transcript_once) ... incident=bb4560dee719 operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2291
+ok
+test_live_turns_during_pause_emit_one_error_and_make_one_provider_attempt (test_failure_recovery.RecoveryTests.test_live_turns_during_pause_emit_one_error_and_make_one_provider_attempt) ... incident=274cbb2c6075 operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2291
+ok
+test_new_turn_after_cooldown_does_not_restart_failed_provider (test_failure_recovery.RecoveryTests.test_new_turn_after_cooldown_does_not_restart_failed_provider) ... incident=a79e389ba368 operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2291
+ok
+test_paused_photo_capture_retains_original_without_model_call (test_failure_recovery.RecoveryTests.test_paused_photo_capture_retains_original_without_model_call) ... incident=8a28cf16b449 operation=evidence_analysis category=provider_quota exception=QuotaError status=429 frames=_analyze_photo_impl:933;wait_for:520;_execute_mock_call:2291
+ok
+test_repeated_live_finalization_during_pause_returns_blockers_without_provider (test_failure_recovery.RecoveryTests.test_repeated_live_finalization_during_pause_returns_blockers_without_provider) ... ok
+test_sketch_is_not_requested_during_shared_provider_pause (test_failure_recovery.RecoveryTests.test_sketch_is_not_requested_during_shared_provider_pause) ... ok
+test_finished_agent_segments_do_not_run_together (test_live_turns.LiveTurnTests.test_finished_agent_segments_do_not_run_together) ... ok
+test_idle_avatar_frames_do_not_split_spoken_claimant_turn (test_live_turns.LiveTurnTests.test_idle_avatar_frames_do_not_split_spoken_claimant_turn) ... ok
+test_initial_visible_greeting_is_restored_without_triggering_speech (test_live_turns.LiveTurnTests.test_initial_visible_greeting_is_restored_without_triggering_speech) ... ok
+test_interrupted_payload_cannot_requeue_cancelled_speech (test_live_turns.LiveTurnTests.test_interrupted_payload_cannot_requeue_cancelled_speech) ... ok
+test_name_hints_apply_to_input_only_in_voice_and_avatar_calls (test_live_turns.LiveTurnTests.test_name_hints_apply_to_input_only_in_voice_and_avatar_calls) ... ok
+test_no_name_is_assumed_without_vocabulary (test_live_turns.LiveTurnTests.test_no_name_is_assumed_without_vocabulary) ... ok
+test_voice_and_avatar_allow_speech_to_interrupt (test_live_turns.LiveTurnTests.test_voice_and_avatar_allow_speech_to_interrupt) ... ok
+test_origin_host_and_missing_origin_rejected (test_regressions.AccessTests.test_origin_host_and_missing_origin_rejected) ... ok
+test_owner_cookie_required (test_regressions.AccessTests.test_owner_cookie_required) ... ok
+test_packet_download_contains_manifest_and_exact_image (test_regressions.AccessTests.test_packet_download_contains_manifest_and_exact_image) ... ok
+test_reset_deletes_old_claim (test_regressions.AccessTests.test_reset_deletes_old_claim) ... ok
+test_session_limit_and_source_not_served (test_regressions.AccessTests.test_session_limit_and_source_not_served) ... ok
+test_websocket_rejects_origin_and_wrong_owner (test_regressions.AccessTests.test_websocket_rejects_origin_and_wrong_owner) ... ok
+test_camera_off_clears_live_frame_but_retains_pinned_photos (test_regressions.AsyncTests.test_camera_off_clears_live_frame_but_retains_pinned_photos) ... ok
+test_camera_off_defaults_to_automatic_sketch (test_regressions.AsyncTests.test_camera_off_defaults_to_automatic_sketch) ... ok
+test_camera_on_blocks_automatic_sketch_without_model_call (test_regressions.AsyncTests.test_camera_on_blocks_automatic_sketch_without_model_call) ... ok
+test_camera_state_turns_inform_model_without_claimant_facts (test_regressions.AsyncTests.test_camera_state_turns_inform_model_without_claimant_facts) ... ok
+test_camera_toggle_discards_inflight_automatic_sketch (test_regressions.AsyncTests.test_camera_toggle_discards_inflight_automatic_sketch) ... ok
+test_cleanup_deletes_frames_and_cancels_jobs (test_regressions.AsyncTests.test_cleanup_deletes_frames_and_cancels_jobs) ... ok
+test_exact_frozen_frame_reverified_despite_new_arrival (test_regressions.AsyncTests.test_exact_frozen_frame_reverified_despite_new_arrival) ... ok
+test_explicit_sketch_and_corrections_work_with_camera_on (test_regressions.AsyncTests.test_explicit_sketch_and_corrections_work_with_camera_on) ... ok
+test_missing_scene_or_nonexistent_correction_does_not_draw (test_regressions.AsyncTests.test_missing_scene_or_nonexistent_correction_does_not_draw) ... ok
+test_older_sketch_cannot_overwrite_correction (test_regressions.AsyncTests.test_older_sketch_cannot_overwrite_correction) ... ok
+test_slow_workflow_does_not_block_video_audio_or_close (test_regressions.AsyncTests.test_slow_workflow_does_not_block_video_audio_or_close) ... ok
+test_stale_frames_and_photo_limits (test_regressions.AsyncTests.test_stale_frames_and_photo_limits) ... ok
+test_unchanged_scene_reuses_existing_sketch (test_regressions.AsyncTests.test_unchanged_scene_reuses_existing_sketch) ... ok
+test_without_claimant_description_capture_is_unconfirmed (test_regressions.AsyncTests.test_without_claimant_description_capture_is_unconfirmed) ... ok
+test_workflow_reruns_if_facts_change_in_flight (test_regressions.AsyncTests.test_workflow_reruns_if_facts_change_in_flight) ... ok
+test_agent_reply_does_not_trigger_duplicate_claim_extraction (test_regressions.DomainTests.test_agent_reply_does_not_trigger_duplicate_claim_extraction) ... ok
+test_all_actual_documents_can_complete_packet (test_regressions.DomainTests.test_all_actual_documents_can_complete_packet) ... ok
+test_capture_only_satisfies_exact_document_type (test_regressions.DomainTests.test_capture_only_satisfies_exact_document_type) ... ok
+test_dialogue_retains_questions_and_ids (test_regressions.DomainTests.test_dialogue_retains_questions_and_ids) ... ok
+test_empty_progress_and_missing_photos (test_regressions.DomainTests.test_empty_progress_and_missing_photos) ... ok
+test_future_and_available_documents_stay_outstanding (test_regressions.DomainTests.test_future_and_available_documents_stay_outstanding) ... ok
+test_high_loss_negative_evidence_does_not_bypass_gate (test_regressions.DomainTests.test_high_loss_negative_evidence_does_not_bypass_gate) ... ok
+test_invalid_dates_block (test_regressions.DomainTests.test_invalid_dates_block) ... ok
+test_invalid_loss_amounts_rejected (test_regressions.DomainTests.test_invalid_loss_amounts_rejected) ... ok
+test_latest_safety_correction_overrides_legacy_text (test_regressions.DomainTests.test_latest_safety_correction_overrides_legacy_text) ... ok
+test_model_cannot_mint_received_evidence (test_regressions.DomainTests.test_model_cannot_mint_received_evidence) ... ok
+test_negated_documents_never_count_as_received (test_regressions.DomainTests.test_negated_documents_never_count_as_received) ... ok
+test_policy_corrections_update_and_clear_record (test_regressions.DomainTests.test_policy_corrections_update_and_clear_record) ... ok
+test_policy_period_uses_loss_not_current_date (test_regressions.DomainTests.test_policy_period_uses_loss_not_current_date) ... ok
+test_policy_review_routes (test_regressions.DomainTests.test_policy_review_routes) ... ok
+test_progress_only_applicable_fields_and_received_docs (test_regressions.DomainTests.test_progress_only_applicable_fields_and_received_docs) ... ok
+test_safety_all_claim_categories (test_regressions.DomainTests.test_safety_all_claim_categories) ... ok
+test_safety_negation_does_not_hide_other_hazard (test_regressions.DomainTests.test_safety_negation_does_not_hide_other_hazard) ... ok
+test_safety_negations (test_regressions.DomainTests.test_safety_negations) ... ok
+test_turn_retry_deduplicates_only_identifier (test_regressions.DomainTests.test_turn_retry_deduplicates_only_identifier) ... ok
+test_adk_extraction_callback_precedes_later_provider_failure (test_reliability.AsyncBoundaryTests.test_adk_extraction_callback_precedes_later_provider_failure) ... ok
+test_capture_retained_when_analysis_hits_quota (test_reliability.AsyncBoundaryTests.test_capture_retained_when_analysis_hits_quota) ... incident=3fa070d1a259 operation=evidence_analysis category=provider_quota exception=QuotaError status=429 frames=_analyze_photo_impl:933;wait_for:520;_execute_mock_call:2291
+ok
+test_concurrent_sync_requests_share_one_workflow (test_reliability.AsyncBoundaryTests.test_concurrent_sync_requests_share_one_workflow) ... ok
+test_deleted_session_rejects_partial_commit (test_reliability.AsyncBoundaryTests.test_deleted_session_rejects_partial_commit) ... ok
+test_evidence_cancellation_retains_original_for_retry (test_reliability.AsyncBoundaryTests.test_evidence_cancellation_retains_original_for_retry) ... ok
+test_evidence_progress_updates_without_another_extraction_call (test_reliability.AsyncBoundaryTests.test_evidence_progress_updates_without_another_extraction_call) ... ok
+test_evidence_quota_cooldown_also_protects_claim_workflow (test_reliability.AsyncBoundaryTests.test_evidence_quota_cooldown_also_protects_claim_workflow) ... incident=5f679bf9fbc2 operation=evidence_analysis category=provider_quota exception=QuotaError status=429 frames=_analyze_photo_impl:933;wait_for:520;_execute_mock_call:2291
+ok
+test_extraction_survives_classifier_quota_and_is_published (test_reliability.AsyncBoundaryTests.test_extraction_survives_classifier_quota_and_is_published) ... incident=cdac718e433f operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2302;run:125
+ok
+test_failed_analysis_retry_uses_original_after_camera_stops (test_reliability.AsyncBoundaryTests.test_failed_analysis_retry_uses_original_after_camera_stops) ... incident=c31d7100ccd5 operation=evidence_analysis category=provider_quota exception=QuotaError status=429 frames=_analyze_photo_impl:933;wait_for:520;_execute_mock_call:2291
+ok
+test_quota_cooldown_prevents_duplicate_provider_calls (test_reliability.AsyncBoundaryTests.test_quota_cooldown_prevents_duplicate_provider_calls) ... incident=254ada9ebb34 operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2291
+ok
+test_repeated_capture_during_analysis_does_not_duplicate_provider_work (test_reliability.AsyncBoundaryTests.test_repeated_capture_during_analysis_does_not_duplicate_provider_work) ... ok
+test_retry_resumes_extraction_only_for_the_same_revision (test_reliability.AsyncBoundaryTests.test_retry_resumes_extraction_only_for_the_same_revision) ... incident=6db873ea640e operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2302;fail:142
+ok
+test_same_frame_does_not_create_duplicate_capture_or_analysis (test_reliability.AsyncBoundaryTests.test_same_frame_does_not_create_duplicate_capture_or_analysis) ... ok
+test_stale_partial_and_full_results_cannot_overwrite_correction (test_reliability.AsyncBoundaryTests.test_stale_partial_and_full_results_cannot_overwrite_correction) ... ok
+test_complete_packet_requires_current_revision_and_capture_registry (test_reliability.BoundaryTests.test_complete_packet_requires_current_revision_and_capture_registry) ... ok
+test_completion_and_progress_come_from_backend (test_reliability.BoundaryTests.test_completion_and_progress_come_from_backend) ... ok
+test_draft_cannot_be_finalized_by_natural_language (test_reliability.BoundaryTests.test_draft_cannot_be_finalized_by_natural_language) ... ok
+test_error_categories_are_distinct (test_reliability.BoundaryTests.test_error_categories_are_distinct) ... ok
+test_invalid_date_is_not_completed (test_reliability.BoundaryTests.test_invalid_date_is_not_completed) ... ok
+test_no_injuries_does_not_require_medical_documents_for_auto (test_reliability.BoundaryTests.test_no_injuries_does_not_require_medical_documents_for_auto) ... ok
+test_safe_provider_mapping_and_logging (test_reliability.BoundaryTests.test_safe_provider_mapping_and_logging) ... ok
+test_sketch_export_extension_matches_actual_mime (test_reliability.BoundaryTests.test_sketch_export_extension_matches_actual_mime) ... ok
+test_visual_support_never_means_authenticity (test_reliability.BoundaryTests.test_visual_support_never_means_authenticity) ... ok
+test_completed_retry_synchronizes_backend_and_ui (test_reliability.EndpointTests.test_completed_retry_synchronizes_backend_and_ui) ... ok
+test_http_failure_never_exposes_exception_payload (test_reliability.EndpointTests.test_http_failure_never_exposes_exception_payload) ... incident=d9747f96386d operation=http_request category=application_error exception=ValueError status=None frames=local_access:761;call_next:173;coro:149;__call__:91;simple_response:149;__call__:63;wrapped_app:53;wrapped_app:42;__call__:18;__call__:676;app:2734;handle:1281;handle:282;app:158;wrapped_app:53;wrapped_app:42;app:144;app:706;run_endpoint_function:354;run_in_threadpool:34;run_sync:65;run_sync_in_worker_thread:2706;run:1100;get_session:817;__call__:1139;_mock_call:1143;_execute_mock_call:1198
+ok
+test_photo_retry_requires_owner (test_reliability.EndpointTests.test_photo_retry_requires_owner) ... ok
+test_retry_endpoint_preserves_partial_state_on_quota (test_reliability.EndpointTests.test_retry_endpoint_preserves_partial_state_on_quota) ... incident=6ad7e7f36301 operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2302;run:309
+ok
+test_typed_fallback_records_claim_when_live_is_unavailable (test_reliability.EndpointTests.test_typed_fallback_records_claim_when_live_is_unavailable) ... ok
+test_typed_fallback_retains_conversation_on_extraction_quota (test_reliability.EndpointTests.test_typed_fallback_retains_conversation_on_extraction_quota) ... incident=04bfccff834d operation=claim_workflow category=provider_quota exception=QuotaError status=429 frames=_run_workflow_cached:657;wait_for:520;_execute_mock_call:2291
+ok
+test_worklet_is_served_as_javascript (test_reliability.EndpointTests.test_worklet_is_served_as_javascript) ... ok
+
+----------------------------------------------------------------------
+Ran 110 tests in 0.923s
+
+OK
+
+
+recovery-client.txt
+
+
+recovery-avatar.txt
+PASS arbitrarily split MP4 boxes are reassembled in order
+PASS second turn reuses initialization and the same media clock
+PASS interruption discards queued speech and reuses initialization for new timestamps
+PASS reset forgets previous initialization and releases its object URL
+PASS oversized or malformed media offers voice recovery
+PASS unsupported browsers select voice mode without a decoder
+PASS voice-only configuration hides the unused avatar frame
+7 avatar player tests passed
+
+
+recovery-audio.txt
+PASS 48 kHz capture produces 16 kHz PCM16 in 20 ms packets
+PASS fractional resampling preserves phase across arbitrary render blocks
+PASS out-of-range samples are clipped to signed PCM16
+PASS stopping capture terminates the audio processor
+4 AudioWorklet tests passed
+
+
+recovery-runtime.txt
+PASS route /
+PASS route /index.html
+PASS route /app.js
+PASS route /avatar.js
+PASS route /styles.css
+PASS route /pcm-worklet.js
+PASS health route
+Configured API credentials: False
+PASS create session
+PASS HTTP fallback retains accepted turn
+PASS missing credentials surface failure without save success
+PASS HTTP retry preserves failure and avoids transcript duplicate
+PASS draft packet ZIP loads
+PASS source/secret route rejected /.env
+PASS source/secret route rejected /server.py
+PASS source/secret route rejected /../agent.py
+PASS cross-origin mutation rejected
+PASS WebSocket handshake and missing-key error attempt 1
+PASS WebSocket handshake and missing-key error attempt 2
+PASS WebSocket bad origin rejected
+PASS delete disposable smoke session
+PASS deleted session unavailable
+21 / 21 runtime checks passed
+
+Latest customer reliability follow-up: 2026-10-03
+Before: 110 Python / 38 client / 7 avatar / 4 AudioWorklet passed (159).
+After: 110 Python / 44 client / 7 avatar / 4 AudioWorklet passed (165).
+0 failed, 0 errors, 0 skipped; 1 existing Starlette/httpx deprecation warning.
+21/21 local runtime checks passed with local sockets enabled.
+New expectations against old app.js: 36 passed, 8 failed (six new regressions plus two changed presentation assertions).
+Evidence: audit_evidence/customer-*.txt. Full report: CUSTOMER_RELIABILITY_AUDIT.md.
+Actual Gemini, physical camera/microphone and real browser behavior NOT VERIFIED.

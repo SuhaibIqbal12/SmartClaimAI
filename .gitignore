@@ -1,0 +1,26 @@
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Local Python and editor files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+# Generated private intake data and build artifacts
+packets/
+claims/
+evidence/
+uploads/
+*.log
+*.zip
+audit_evidence/
+.DS_Store
+Thumbs.db
