@@ -191,6 +191,7 @@ For development, install `requirements-dev.txt`. Also run `node tests/audio-work
 
 ## Current-worktree engineering audit
 
+
 See [CURRENT_AUDIT.md](CURRENT_AUDIT.md) for the October 3, 2026 audit, reproduced defects, exact before/after test counts, security findings, and manual acceptance steps. All four test commands above remain required. Final automated result: 146 passed; actual local-server smoke checks: 21 passed. Live Gemini, physical devices, and browser execution were not verified in this environment.
 
 ## Provider failure recovery follow-up
@@ -203,7 +204,7 @@ See `CUSTOMER_RELIABILITY_AUDIT.md` for the complete attached issue review. Serv
 
 ## Project origin and modifications
 
-SmartClaimAI is maintained for SuhaibIqbal12 and builds on the insurance claims example in [Shubhamsaboo/awesome-llm-apps](https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/voice_ai_agents/insurance_claim_live_agent_team). Original license and source credit are retained in LICENSE and NOTICE. Reliability changes are documented in CURRENT_AUDIT.md, FAILURE_RECOVERY.md, and CUSTOMER_RELIABILITY_AUDIT.md.
+SmartClaimAI is maintained for SuhaibIqbal12 and builds on the insurance claims example . Original license and source credit are retained in LICENSE and NOTICE. Reliability changes are documented in CURRENT_AUDIT.md, FAILURE_RECOVERY.md, and CUSTOMER_RELIABILITY_AUDIT.md.
 
 ## Windows PowerShell quick start
 
