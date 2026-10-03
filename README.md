@@ -1,57 +1,68 @@
 # SmartClaimAI
 
-**Voice and camera insurance claim intake · Python · FastAPI · Google ADK · Gemini**
+**AI-assisted insurance intake · FastAPI · Google ADK / Gemini · MySQL**
 
-[Features](#features) · [Setup](#setup) · [Windows quick start](#windows-powershell-quick-start) · [Architecture](#architecture) · [Tests](#tests)
+SmartClaimAI collects incident facts through voice, text, camera captures and file uploads, tracks missing information, and prepares a packet for human review. It does not decide coverage or submit claims to an insurer.
 
-An insurance claim agent that can talk, listen, see damage through your camera, and draw incident sketches while the conversation continues. Built with Gemini 3.8 Live, with an optional live avatar for synchronized voice and video.
+## Current implementation
 
-The agent records details in a field notebook, checks mock policy records, and asks for missing information. A background agent team applies intake rules and prepares a downloadable claim packet with notes, captured evidence, and illustrations for human review.
+- Authenticated claimant portal and read-only operations review, with administrator customer/policy provisioning.
+- MySQL schema and Alembic migrations for claimants, policies, claims, conversation turns, evidence, accounts and login sessions.
+- DB-backed policy lookup scoped to the signed-in claimant, idempotent claim creation, transaction checkpoints and optimistic version checks.
+- Validated AI extraction, explicit correction form, conservative fact provenance and canonical server-side progress.
+- Private original-image storage with integrity hashes; originals are saved before analysis. AI analysis never certifies authenticity.
+- Existing voice, camera, AudioWorklet, avatar, transcript deduplication and provider-failure recovery paths retained.
 
-## Features
+**Verification limits:** relational/API behavior is tested with isolated SQLite fixtures; actual MySQL runtime is blocked in the implementation environment. Browser execution and physical media devices are not verified. No Gemini key is available here. See [PRODUCT_AUDIT.md](PRODUCT_AUDIT.md) for exact results and remaining acceptance checks. This is a product foundation awaiting those checks, not a verified production release.
 
-* **Live conversation:** speak or type, with live transcripts.
-* **Optional avatar:** synchronized voice and video, with Kira and Kore as the example pairing.
-* **Camera evidence:** captured frames include captions and verification status.
-* **Incident sketches:** illustrations based on the claimant's description, updated after corrections.
-* **Claim notebook:** extracted facts, missing information, policy checks, and routing.
-* **Packet download:** ZIP with Markdown notes, an evidence manifest, captured photos, and sketches.
-* **Desktop layout:** call and camera on the left, notes in the middle, transcript and checklist on the right. Mobile stacks the sections.
+## Choose a mode
+
+| Mode | Configuration | Storage | Entry page |
+|---|---|---|---|
+| Local prototype | No `SMARTCLAIM_DATABASE_URL` | Memory only; expires/restart loses data | Existing conversation interface |
+| Product | Migrated `mysql+pymysql` URL | MySQL + private evidence directory | Sign-in / claims dashboard |
+
+The local prototype remains available for regression checks. Product mode never silently falls back to memory if MySQL fails.
 
 ## Setup
 
-Requires Python 3.12 and a Google API key with access to the configured models.
+See [PRODUCT_SETUP.md](PRODUCT_SETUP.md) for complete Windows/VS Code commands, MySQL setup, migrations, administrator creation and development claimant provisioning. Keep your existing Gemini `.env` unchanged.
 
 ```bash
-cd SmartClaimAI
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
+python -m venv .venv
+# Windows: .\.venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+# Set SMARTCLAIM_DATABASE_URL securely in the terminal, then:
+python -m alembic upgrade head
+python -m claim_platform.manage create-admin
+python -m claim_platform.manage seed-demo
+python -m uvicorn live_demo.server:app --host 127.0.0.1 --port 4177
 ```
 
-Set these values in `.env`:
+Open [localhost:4177](http://127.0.0.1:4177/). Without the database variable the same server starts the memory-only prototype. Product sign-in credentials are created interactively; there are no built-in passwords. Do not seed fictional customers into a real customer database.
 
-```dotenv
-GOOGLE_GENAI_USE_VERTEXAI=False
-GOOGLE_API_KEY=your-google-api-key
-```
+## Architecture
 
-Start the app:
+Browser → authenticated FastAPI routes → claim service → structured ADK/Gemini extraction → Pydantic and deterministic rules → relational transaction → canonical state / checklist / packet.
+
+`claim_platform/` owns identity, policy lookup, persistence, corrections and evidence. `agent.py`, `schemas.py` and `policies.py` retain the existing claim workflow. `live_demo/server.py` adapts both HTTP and Live WebSocket events to durable checkpoints. The AI receives no SQL credentials or database execution tool.
+
+See [PLATFORM_ARCHITECTURE.md](PLATFORM_ARCHITECTURE.md) for schema, endpoints, failure behavior and security boundaries, and [DEPLOYMENT_PREPARATION.md](DEPLOYMENT_PREPARATION.md) for the release gates. Nothing was deployed.
+
+## Testing
 
 ```bash
-python -m uvicorn live_demo.server:app --reload --host 127.0.0.1 --port 4177
+python -m unittest discover -s tests -p 'test_*.py'
+npm ci --ignore-scripts
+npm test
+# Set SMARTCLAIM_TEST_PYTHON to your venv Python executable if necessary:
+npm run test:portal-integration
 ```
 
-Open [localhost:4177](http://127.0.0.1:4177/).
+The portal integration tests emulate the DOM and call real FastAPI routes with TestClient. They do not prove physical-browser/device compatibility. For MySQL tests, create a dedicated `smartclaim_test` database and set `SMARTCLAIM_TEST_DATABASE_URL`; see setup instructions. Never point tests at production.
 
-* **Talk:** start the voice conversation.
-* **Show camera:** share the damage with the agent.
-* **Text box:** send a typed turn through the same live session.
-* **Adjuster packet:** preview and download the packet.
-* **New intake:** clear the current intake and stop its media and background work.
-
-Intake data is stored in memory. Download your packet before restarting or resetting; the app does not submit it to an insurer.
+Historical reliability reports remain in `AUDIT.md`, `CURRENT_AUDIT.md`, `FAILURE_RECOVERY.md` and `CUSTOMER_RELIABILITY_AUDIT.md`. Their counts describe earlier versions; the current results are in `PRODUCT_AUDIT.md`.
 
 ## Optional live avatar
 
@@ -166,65 +177,7 @@ Unknown, lapsed, mismatched, and out-of-period policies route to human review. T
 * Tools run without blocking conversation. Urgent results can interrupt; other results arrive when idle.
 * The claim graph also runs after finalized claimant turns and caches results by claim revision.
 
-## Tests
 
-Run from the app directory. JavaScript tests require Node.js.
+## License and attribution
 
-```bash
-python -m unittest discover -s tests -p 'test_*.py'
-node tests/client-regressions.cjs
-node tests/avatar-player.cjs
-node tests/audio-worklet.cjs
-```
-
-Tests cover claim rules, evidence, sessions, transcripts, interruption, avatar playback, and downloads. Model calls and devices are mocked; verify live microphone and camera behavior separately.
-
-## Reliability patch
-
-See [AUDIT.md](AUDIT.md) for root causes, changes, test coverage, and limits, and [APPLY_FIXES.md](APPLY_FIXES.md) for Windows setup and acceptance checks.
-
-- Validated extraction appears before later graph steps finish; a failed step retains the draft and conversation.
-- A typed HTTP fallback works when Live cannot connect. It still needs the claim model for extraction.
-- Photos are captured before analysis. Failed analysis retains the exact original and offers a retry. Visual support is separate from authenticity.
-- Microphone capture uses AudioWorklet rather than ScriptProcessorNode.
-- Backend acknowledgments and finalization gates distinguish session updates from durable storage or submission. Storage remains in memory only.
-- `FNOL_CLAIM_MODEL` configures structured extraction/classification/photo analysis. Restart after changing it.
-
-For development, install `requirements-dev.txt`. Also run `node tests/audio-worklet.cjs` along with the existing tests.
-
-## Current-worktree engineering audit
-
-See [CURRENT_AUDIT.md](CURRENT_AUDIT.md) for the October 3, 2026 audit, reproduced defects, exact before/after test counts, security findings, and manual acceptance steps. All four test commands above remain required. Final automated result: 146 passed; actual local-server smoke checks: 21 passed. Live Gemini, physical devices, and browser execution were not verified in this environment.
-
-## Provider failure recovery follow-up
-
-See [FAILURE_RECOVERY.md](FAILURE_RECOVERY.md) for the transcript-specific follow-up. Latest result: 159 automated tests passed. Provider failures pause automatic model work until an explicit retry; draft downloads include retained conversation. Earlier audit counts are historical.
-
-### Customer-facing reliability follow-up (2026-10-03)
-
-See [CUSTOMER_RELIABILITY_AUDIT.md](CUSTOMER_RELIABILITY_AUDIT.md) for the complete attached issue review. Service failures now use consolidated plain notices outside the chat, pending image review is distinguished from an unsupported image, and stale microphone callbacks cannot stop a replacement stream. Latest automated total: 165 tests passed (110 Python, 44 client, 7 avatar, 4 AudioWorklet), plus 21 local runtime checks. Actual Gemini/device behavior remains subject to the report's manual acceptance steps.
-
-## Project origin and modifications
-
-SmartClaimAI is maintained for SuhaibIqbal12 and builds on the insurance claims example. Original license and source credit are retained in [LICENSE](LICENSE) and [NOTICE](NOTICE). Reliability changes are documented in CURRENT_AUDIT.md, FAILURE_RECOVERY.md, and CUSTOMER_RELIABILITY_AUDIT.md.
-
-## Windows PowerShell quick start
-
-Open this repository root in VS Code and run:
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-```
-
-Copy your existing local `.env` into the repository root. Keep it local; it is ignored by Git.
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
-node tests/client-regressions.cjs
-node tests/avatar-player.cjs
-node tests/audio-worklet.cjs
-.\.venv\Scripts\python.exe -m uvicorn live_demo.server:app --reload --host 127.0.0.1 --port 4177
-```
-
-Open http://127.0.0.1:4177. Tests last verified: 110 Python, 44 client, 7 avatar and 4 AudioWorklet passed; 21 local runtime checks passed. Real Gemini access and physical microphone/camera acceptance remain to be verified in your environment. Intake is memory-only and no insurer submission exists.
+Built on the insurance claim live-agent example from Shubham Saboo's awesome-llm-apps project. The Apache-2.0 license and required upstream notices are preserved in `LICENSE` and `NOTICE`. SmartClaimAI-specific reliability, persistence, portal and test changes are additions to that base.

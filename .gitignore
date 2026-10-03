@@ -1,26 +1,27 @@
-# Local credentials and configuration
 .env
 .env.*
 !.env.example
+.venv/
+__pycache__/
+*.pyc
+private-evidence/
+*.sqlite
+*.db
+audit_evidence/
+node_modules/
 *.pem
 *.key
-# Local Python and editor files
-.venv/
 venv/
-__pycache__/
-*.py[cod]
 .pytest_cache/
 .coverage
 htmlcov/
 .vscode/
 .idea/
-# Generated private intake data and build artifacts
 packets/
 claims/
 evidence/
 uploads/
 *.log
 *.zip
-audit_evidence/
 .DS_Store
 Thumbs.db
