@@ -1,5 +1,9 @@
 # SmartClaimAI
 
+**Voice and camera insurance claim intake · Python · FastAPI · Google ADK · Gemini**
+
+[Features](#features) · [Setup](#setup) · [Windows quick start](#windows-powershell-quick-start) · [Architecture](#architecture) · [Tests](#tests)
+
 An insurance claim agent that can talk, listen, see damage through your camera, and draw incident sketches while the conversation continues. Built with Gemini 3.8 Live, with an optional live avatar for synchronized voice and video.
 
 The agent records details in a field notebook, checks mock policy records, and asks for missing information. A background agent team applies intake rules and prepares a downloadable claim packet with notes, captured evidence, and illustrations for human review.
@@ -170,6 +174,7 @@ Run from the app directory. JavaScript tests require Node.js.
 python -m unittest discover -s tests -p 'test_*.py'
 node tests/client-regressions.cjs
 node tests/avatar-player.cjs
+node tests/audio-worklet.cjs
 ```
 
 Tests cover claim rules, evidence, sessions, transcripts, interruption, avatar playback, and downloads. Model calls and devices are mocked; verify live microphone and camera behavior separately.
@@ -189,7 +194,6 @@ For development, install `requirements-dev.txt`. Also run `node tests/audio-work
 
 ## Current-worktree engineering audit
 
-
 See [CURRENT_AUDIT.md](CURRENT_AUDIT.md) for the October 3, 2026 audit, reproduced defects, exact before/after test counts, security findings, and manual acceptance steps. All four test commands above remain required. Final automated result: 146 passed; actual local-server smoke checks: 21 passed. Live Gemini, physical devices, and browser execution were not verified in this environment.
 
 ## Provider failure recovery follow-up
@@ -198,11 +202,11 @@ See [FAILURE_RECOVERY.md](FAILURE_RECOVERY.md) for the transcript-specific follo
 
 ### Customer-facing reliability follow-up (2026-10-03)
 
-See `CUSTOMER_RELIABILITY_AUDIT.md` for the complete attached issue review. Service failures now use consolidated plain notices outside the chat, pending image review is distinguished from an unsupported image, and stale microphone callbacks cannot stop a replacement stream. Latest automated total: 165 tests passed (110 Python, 44 client, 7 avatar, 4 AudioWorklet), plus 21 local runtime checks. Actual Gemini/device behavior remains subject to the report's manual acceptance steps.
+See [CUSTOMER_RELIABILITY_AUDIT.md](CUSTOMER_RELIABILITY_AUDIT.md) for the complete attached issue review. Service failures now use consolidated plain notices outside the chat, pending image review is distinguished from an unsupported image, and stale microphone callbacks cannot stop a replacement stream. Latest automated total: 165 tests passed (110 Python, 44 client, 7 avatar, 4 AudioWorklet), plus 21 local runtime checks. Actual Gemini/device behavior remains subject to the report's manual acceptance steps.
 
 ## Project origin and modifications
 
-SmartClaimAI is maintained for SuhaibIqbal12 and builds on the insurance claims example . Original license and source credit are retained in LICENSE and NOTICE. Reliability changes are documented in CURRENT_AUDIT.md, FAILURE_RECOVERY.md, and CUSTOMER_RELIABILITY_AUDIT.md.
+SmartClaimAI is maintained for SuhaibIqbal12 and builds on the insurance claims example. Original license and source credit are retained in [LICENSE](LICENSE) and [NOTICE](NOTICE). Reliability changes are documented in CURRENT_AUDIT.md, FAILURE_RECOVERY.md, and CUSTOMER_RELIABILITY_AUDIT.md.
 
 ## Windows PowerShell quick start
 
