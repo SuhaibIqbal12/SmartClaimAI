@@ -293,6 +293,7 @@ def build_live_config(
     avatar_image: bytes | None = None,
     avatar_voice: str | None = None,
     seed_history: bool = False,
+    durable: bool = False,
 ) -> types.LiveConnectConfig:
     """Configure voice or avatar output with the same camera and claim tools."""
 
@@ -309,7 +310,7 @@ def build_live_config(
         avatar_config=avatar_config,
         history_config=types.HistoryConfig(initial_history_in_client_content=True) if seed_history else None,
         system_instruction="\n".join([
-            SYSTEM_INSTRUCTION,
+            SYSTEM_INSTRUCTION.replace("Never claim successful secure storage or durable saving:\nthis app stores intakes only in memory and loses them on restart/expiry.", "Only claim durable saving when claim_status.durably_saved=true. In this authenticated mode, acknowledged data is stored in MySQL. Never claim insurer submission.") if durable else SYSTEM_INSTRUCTION,
             camera_mode_instruction(camera_enabled),
             "Reference clock: " + datetime.now().astimezone().isoformat(),
         ]),
