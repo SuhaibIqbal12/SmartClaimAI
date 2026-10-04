@@ -69,7 +69,7 @@ $env:SMARTCLAIM_TEST_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
 npm run test:portal-integration
 ```
 
-For actual MySQL integration, create a separate disposable `smartclaim_test` database and grant a test account rights to it. Set `SMARTCLAIM_TEST_DATABASE_URL` securely to that URL using the same prompt pattern, then run the Python suite. The suite refuses database names not starting with `smartclaim_test`, applies migrations and creates fictional fixtures. Never point it at a customer database. It runs a second copy of the platform tests against MySQL. GitHub CI has passed this suite against MySQL 8.4. Your local installation still needs its own acceptance run.
+For actual MySQL integration, create a separate disposable `smartclaim_test` database and grant a test account rights to it. Set `SMARTCLAIM_TEST_DATABASE_URL` securely to that URL using the same prompt pattern, then run the Python suite. The suite refuses database names not starting with `smartclaim_test`, applies migrations and creates fictional fixtures. Never point it at a customer database. It runs a second copy of the platform tests against MySQL. That run has NOT BEEN VERIFIED in the implementation environment.
 
 ## Manual acceptance
 
@@ -83,3 +83,35 @@ For actual MySQL integration, create a separate disposable `smartclaim_test` dat
 8. Quota failure should produce one plain notice, preserve transcript/original and avoid extraction-success claims. Refresh must not restart automatic provider calls. Restore quota and retry explicitly.
 
 Real MySQL, physical media, real Gemini and browser acceptance remain required before release. See PRODUCT_AUDIT.md.
+
+
+## Account-security update (2026-10-04)
+
+Stop the server and back up your local MySQL database before upgrading. In the same VS Code terminal where you configured `SMARTCLAIM_DATABASE_URL`, run:
+
+```powershell
+python -m alembic upgrade head
+python -m uvicorn live_demo.server:app --host 127.0.0.1 --port 4177
+```
+
+The expected schema revision is now **0002**. The migration preserves existing accounts, password hashes, policies and claims; it adds nullable recovery fields and two security tables. No `.env` or Gemini-key changes are required. Do not run test suites against a customer database.
+
+After sign-in, open **Change your password** in the dashboard. Enter the current password, the new password twice, and submit. Successful changes revoke all account sign-ins and close active intake sessions; stored claims remain available after signing in again. Incorrect current passwords keep the current sign-in active. Password spaces are significant now. If an old password was provisioned with surrounding spaces, the old version stored its trimmed form; sign in using that form or use operator-assisted recovery.
+
+Recovery is intentionally operator-assisted. There is no email service or public recovery-code issuance endpoint. An operator with local database access must independently verify the established account owner, then run:
+
+```powershell
+python -m claim_platform.manage issue-reset
+```
+
+Enter the account email and type `VERIFIED` only after verifying ownership. Deliver the displayed code privately to that owner through an established trusted channel; do not put it in chat, source, URLs, screenshots or logs. The code expires after 15 minutes, works once, and a replacement code cancels the previous one. The owner opens **Recover your account** on the sign-in screen and enters the code and new password twice. Recovery revokes all sign-ins and requires a normal login. The application stores only the code hash. Notification delivery and MFA are still production release requirements.
+
+Sign-in attempts use shared database counters: five attempts per account and thirty per client IP in a one-minute fixed window. A successful attempt releases its own reservation; earlier failures remain counted. Password changes and recovery have separate windows. Wait one minute after a limit response. Proxy headers do not override the direct client address. Run this local maintenance command periodically when the server is stopped to remove expired counter rows:
+
+```powershell
+python -m claim_platform.manage prune-auth-limits
+```
+
+Signed-in administrators can inspect the latest 200 redacted events at `/api/security/events`. Events cover authentication/recovery outcomes and product claim-detail/packet reads; they contain IDs, action, outcome and timestamp, not passwords, recovery codes, tokens, email addresses, dialogue or image bytes. This is a limited application audit, not a tamper-proof external audit trail or complete audit of every legacy route.
+
+Manual account acceptance: confirm a wrong current password leaves the account signed in; change it and confirm the old sign-in/password stop working; privately issue a recovery code, reset, and confirm replay/expiry/replaced codes fail; confirm a claimant gets 403 on the events endpoint. Use fictional accounts for acceptance. See LEFTOVER_WORK.md for the latest verified counts and remaining blockers.

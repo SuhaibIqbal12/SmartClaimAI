@@ -1,5 +1,7 @@
 # SmartClaimAI product-foundation audit — 2026-10-03
 
+Latest account-security completion and current test totals: [LEFTOVER_WORK.md](LEFTOVER_WORK.md). The foundation results below are historical, from the preceding phase.
+
 ## Outcome and acceptance limits
 
 The existing SmartClaimAI app was extended in place with a relational persistence/service layer, authenticated claimant/operations portals, migrations, protected evidence and regression coverage. No deployment was performed. This is not declared production complete: Gemini, physical devices and real-browser acceptance remain outstanding. Actual MySQL integration passed in GitHub CI; local MySQL socket creation remains blocked.
@@ -65,7 +67,7 @@ Two final-review defects were reproduced and fixed: provisioning validation echo
 
 No Google API-key or private-key pattern was found in the prepared source files. Actual `.env` and credential/data directories are excluded, and existing Gemini secrets were not modified. DB exceptions omit URLs/SQL/parameters; validation omits submitted values. The only committed passwords are explicitly fictional, disposable CI/test fixture credentials. Evidence paths are server-generated and ownership checked. Token/password hashes are never returned. Cookie/origin, cross-claimant, admin mutation and WebSocket ownership tests passed.
 
-This is not an independent security certification. Password reset/change/MFA, centralized throttling, access audit logging, consent/retention, encrypted managed storage/backup and distributed live-session coordination remain release-hardening requirements. Current DB checkpoints are synchronous and can delay media handling under slow storage; load testing/I/O isolation is required. Lists are capped at 200, not paginated. File writes plus DB commits are not a cross-resource atomic transaction; crash-orphan reconciliation requires care. Use one worker and localhost during validation.
+This is not an independent security certification. Password change/operator-assisted reset, shared throttling and limited redacted authentication/claim-read audit events were subsequently added; see LEFTOVER_WORK.md. Admin MFA, complete access audit coverage, consent/retention, encrypted managed storage/backup and distributed live-session coordination remain release-hardening requirements. Current DB checkpoints are synchronous and can delay media handling under slow storage; load testing/I/O isolation is required. Lists are capped at 200, not paginated. File writes plus DB commits are not a cross-resource atomic transaction; crash-orphan reconciliation requires care. Use one worker and localhost during validation.
 
 Follow PRODUCT_SETUP.md for exact manual acceptance; DEPLOYMENT_PREPARATION.md explains the release gates. Do not deploy until the outstanding checks pass.
 
