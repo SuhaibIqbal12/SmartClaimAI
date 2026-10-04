@@ -50,6 +50,20 @@ function pass(name){passed++;console.log('PASS '+name);}
   await until(()=>document.getElementById('policyList').textContent.includes('H0-44722'));pass('operations form saves a DB-linked policy');
   document.querySelector('#claimList button').click();await until(()=>!document.getElementById('claimDetail').hidden);
   assert.equal(document.getElementById('reviewForm').hidden,true);assert.equal(document.getElementById('uploadForm').hidden,true);pass('admin claim review hides claimant mutation controls');
+  document.getElementById('backButton').click();await until(()=>!document.getElementById('dashboard').hidden);
+  const password=document.getElementById('passwordForm');
+  password.elements.current_password.value='DOM-test-password-29';password.elements.new_password.value='Changed-DOM-password-45';password.elements.confirmation.value='Does-not-match-456';submit('passwordForm');
+  await until(()=>document.getElementById('notice').textContent.includes('must match'));
+  assert.equal(document.getElementById('dashboard').hidden,false);pass('password confirmation mismatch preserves the account');
+  password.elements.current_password.value='Incorrect-password-45';password.elements.confirmation.value='Changed-DOM-password-45';submit('passwordForm');
+  await until(()=>document.getElementById('notice').textContent==='Current password is incorrect');
+  assert.equal((await api('/api/auth/me')).status,200);pass('wrong current password does not revoke valid sign-in');
+  password.elements.current_password.value='DOM-test-password-29';submit('passwordForm');
+  await until(()=>document.getElementById('notice').textContent==='Password changed. Please sign in with your new password.');
+  assert.equal((await api('/api/auth/me')).status,401);
+  assert.equal(password.elements.new_password.value,'');pass('password change clears forms and revokes the server session');
+  login.elements.email.value='admin@example.test';login.elements.password.value='Changed-DOM-password-45';submit('loginForm');
+  await until(()=>!document.getElementById('dashboard').hidden);pass('changed password signs in through the normal login form');
   console.log(`${passed} portal integration tests passed; 0 failed`);
  } catch(error){console.error(error);process.exitCode=1;}
  finally {dom.window.close();bridge.stdin.end();}

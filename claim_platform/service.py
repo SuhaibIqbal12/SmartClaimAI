@@ -18,7 +18,7 @@ from agent import blank_claim, build_workflow_state
 from schemas import ClaimNarrative
 from policy_directory import normalize_policy_number, policy_provider
 from live_demo.failures import Failure
-from .models import Account, Claimant, Claim, Evidence, Login, Policy, Turn, now, uid
+from .models import Account, AuthLimit, SecurityEvent, Claimant, Claim, Evidence, Login, Policy, Turn, now, uid
 
 SNAPSHOT_FIELDS = ("normalized_claim", "classification", "route", "last_workflow", "last_workflow_key",
                    "extracted_revision", "finalized_revision", "workflow_error", "updates_paused",
@@ -58,20 +58,114 @@ class ClaimService:
 
     def login(self, credentials):
         with self.db.sessions.begin() as db:
-            account = db.scalar(select(Account).where(Account.email == credentials.email))
+            account = db.scalar(select(Account).where(Account.email == credentials.email).with_for_update())
             valid = password_matches(credentials.password, account.password_hash if account else self._dummy_hash)
-            if not valid or not account:
-                raise HTTPException(401, "Email or password is incorrect")
+            db.add(SecurityEvent(account_id=account.id if account else None, action="login", outcome="success" if valid else "denied"))
             # Bounded active tokens per account, all old tokens revoked at sign-in.
-            db.execute(delete(Login).where(Login.account_id == account.id))
+            if valid and account:
+                db.execute(delete(Login).where(Login.account_id == account.id))
+                token = secrets.token_urlsafe(32)
+                db.add(Login(token_hash=hashlib.sha256(token.encode()).hexdigest(), account_id=account.id,
+                             expires_at=now() + timedelta(hours=8)))
+        if not valid or not account:
+            raise HTTPException(401, "Email or password is incorrect")
+        return token
+
+    def reserve_auth_attempt(self, host, identity, operation="login"):
+        """Atomic, shared fixed windows. Failed attempts survive process restarts."""
+        limits = {hashlib.sha256(f"{operation}:ip:{host}".encode()).hexdigest(): 30,
+                  hashlib.sha256(f"{operation}:account:{identity}".encode()).hexdigest(): 5}
+        stamp = now()
+        allowed = True
+        reservations = []
+        with self.db.sessions.begin() as db:
+            for key, limit in sorted(limits.items()):
+                values = dict(key=key, attempts=0, expires_at=stamp + timedelta(minutes=1))
+                if self.db.engine.dialect.name == "mysql":
+                    from sqlalchemy.dialects.mysql import insert
+                    statement = insert(AuthLimit).values(**values)
+                    statement = statement.on_duplicate_key_update(key=statement.inserted.key)
+                else:
+                    from sqlalchemy.dialects.sqlite import insert
+                    statement = insert(AuthLimit).values(**values).on_conflict_do_nothing(index_elements=["key"])
+                db.execute(statement)
+                db.execute(update(AuthLimit).where(AuthLimit.key == key, AuthLimit.expires_at <= stamp)
+                           .values(attempts=0, expires_at=stamp + timedelta(minutes=1)))
+                result = db.execute(update(AuthLimit).where(AuthLimit.key == key, AuthLimit.attempts < limit)
+                                    .values(attempts=AuthLimit.attempts + 1))
+                allowed = bool(result.rowcount) and allowed
+                expires = db.scalar(select(AuthLimit.expires_at).where(AuthLimit.key == key))
+                reservations.append((key, expires))
+            if not allowed:
+                db.add(SecurityEvent(action=operation, outcome="rate_limited"))
+        if not allowed:
+            raise HTTPException(429, "Too many attempts. Wait one minute")
+        return tuple(reservations)
+
+    def release_auth_attempt(self, keys):
+        # Release this successful attempt only; keep other outstanding failures.
+        with self.db.sessions.begin() as db:
+            for key, expires in sorted(keys):
+                db.execute(update(AuthLimit).where(AuthLimit.key == key, AuthLimit.expires_at == expires, AuthLimit.attempts > 0)
+                           .values(attempts=AuthLimit.attempts - 1))
+
+    def audit(self, account_id, action, resource_id=None):
+        with self.db.sessions.begin() as db:
+            db.add(SecurityEvent(account_id=account_id, action=action, outcome="success", resource_id=resource_id))
+
+    def security_events(self, user):
+        self.admin(user)
+        with self.db.sessions() as db:
+            rows = db.scalars(select(SecurityEvent).order_by(SecurityEvent.created_at.desc(), SecurityEvent.id.desc()).limit(200))
+            return [{"id": r.id, "account_id": r.account_id, "action": r.action,
+                     "outcome": r.outcome, "resource_id": r.resource_id, "created_at": r.created_at} for r in rows]
+
+    def change_password(self, user, data):
+        valid = False
+        with self.db.sessions.begin() as db:
+            account = db.scalar(select(Account).where(Account.id == user["id"]).with_for_update())
+            valid = account is not None and password_matches(data.current_password, account.password_hash)
+            db.add(SecurityEvent(account_id=user["id"], action="password_change", outcome="success" if valid else "denied"))
+            if valid:
+                account.password_hash = password_hash(data.new_password)
+                account.reset_hash = account.reset_expires_at = None
+                db.execute(delete(Login).where(Login.account_id == account.id))
+        if not valid:
+            raise HTTPException(403, "Current password is incorrect")
+
+    def issue_password_reset(self, email):
+        """Operator-only CLI, after independent identity verification. Never HTTP."""
+        with self.db.sessions.begin() as db:
+            account = db.scalar(select(Account).where(Account.email == email).with_for_update())
+            if account is None:
+                raise ValueError("Account not found")
             token = secrets.token_urlsafe(32)
-            db.add(Login(token_hash=hashlib.sha256(token.encode()).hexdigest(), account_id=account.id,
-                         expires_at=now() + timedelta(hours=8)))
-            return token
+            account.reset_hash = hashlib.sha256(token.encode()).hexdigest()
+            account.reset_expires_at = now() + timedelta(minutes=15)
+            db.add(SecurityEvent(account_id=account.id, action="reset_issued", outcome="success"))
+        return token
+
+    def reset_password(self, data):
+        account_id = None
+        with self.db.sessions.begin() as db:
+            account = db.scalar(select(Account).where(Account.reset_hash == hashlib.sha256(data.token.encode()).hexdigest()).with_for_update())
+            if account and account.reset_expires_at and account.reset_expires_at > now():
+                account_id = account.id
+                account.password_hash = password_hash(data.new_password)
+                account.reset_hash = account.reset_expires_at = None
+                db.execute(delete(Login).where(Login.account_id == account.id))
+            db.add(SecurityEvent(account_id=account_id, action="password_reset", outcome="success" if account_id else "denied"))
+        if not account_id:
+            raise HTTPException(400, "Recovery code is invalid or expired")
+        return account_id
 
     def logout(self, token):
         with self.db.sessions.begin() as db:
-            db.execute(delete(Login).where(Login.token_hash == hashlib.sha256((token or "").encode()).hexdigest()))
+            hashed = hashlib.sha256((token or "").encode()).hexdigest()
+            login = db.get(Login, hashed)
+            if login:
+                db.add(SecurityEvent(account_id=login.account_id, action="logout", outcome="success"))
+                db.delete(login)
 
     @staticmethod
     def admin(user):

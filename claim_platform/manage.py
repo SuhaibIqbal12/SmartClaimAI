@@ -9,7 +9,7 @@ from .contracts import Credentials, CustomerCreate, PolicyCreate
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["create-admin", "seed-demo"])
+    parser.add_argument("command", choices=["create-admin", "seed-demo", "issue-reset", "prune-auth-limits"])
     args = parser.parse_args()
     service = ClaimService(Database(), os.getenv("SMARTCLAIM_EVIDENCE_DIR", "private-evidence"))
     try:
@@ -17,6 +17,23 @@ def main():
             email = input("Administrator email: ")
             password = getpass.getpass("Password (at least 12 characters): ")
             service.add_admin(Credentials(email=email, password=password))
+        elif args.command == "issue-reset":
+            email = input("Verified account email: ")
+            # Validation normalizes only the identifier, never an actual secret.
+            email = Credentials(email=email, password="validation-placeholder").email
+            if input("Independently verified account ownership? Type VERIFIED: ") != "VERIFIED":
+                raise ValueError("Identity verification is required before recovery")
+            token = service.issue_password_reset(email)
+            print("One-use recovery code (expires in 15 minutes). Deliver privately to the verified owner:")
+            print(token)
+            return
+        elif args.command == "prune-auth-limits":
+            from sqlalchemy import delete
+            from .models import AuthLimit, now
+            with service.db.sessions.begin() as db:
+                result = db.execute(delete(AuthLimit).where(AuthLimit.expires_at <= now()))
+            print(f"Removed {result.rowcount} expired authentication counters.")
+            return
         else:
             password = getpass.getpass("Development claimant password (at least 12 characters): ")
             for index, name in enumerate(("Maya Singh", "Rahul Sharma", "Aisha Khan"), start=1):

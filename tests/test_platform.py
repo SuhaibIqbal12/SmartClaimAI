@@ -82,6 +82,174 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
 
+    def security_account(self, password=None):
+        email = uuid.uuid4().hex + "@example.test"
+        self.service.add_customer(CustomerCreate(name="Security fixture", email=email, password=password or self.password))
+        token = self.service.login(Credentials(email=email, password=password or self.password))
+        return email, token, self.service.authenticate(token)
+
+    def test_password_spaces_are_preserved(self):
+        from claim_platform.service import password_matches
+        from claim_platform.models import Account
+        password = "  significant spaces  "
+        email, token, user = self.security_account(password)
+        with self.db.sessions() as db:
+            account = db.get(Account, user["id"])
+            self.assertTrue(password_matches(password, account.password_hash))
+            self.assertFalse(password_matches(password.strip(), account.password_hash))
+        with self.assertRaises(Exception) as error:
+            self.service.login(Credentials(email=email, password=password.strip()))
+        self.assertEqual(error.exception.status_code, 401)
+
+    def test_password_change_reauthenticates_and_revokes_sessions(self):
+        email, token, user = self.security_account()
+        self.client.cookies.set("smartclaim_auth", token)
+        with patch.object(s, "discard_session", new=AsyncMock()) as discard:
+            s.sessions["security-fixture"] = type("Session", (), {"owner": user["id"]})()
+            response = self.client.post("/api/auth/password", json={"current_password": self.password, "new_password": "Changed-password-42"})
+            self.assertEqual(response.status_code, 200, response.text)
+            discard.assert_awaited_once()
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 401)
+        with self.assertRaises(Exception):
+            self.service.authenticate(token)
+        with self.assertRaises(Exception):
+            self.service.login(Credentials(email=email, password=self.password))
+        self.service.login(Credentials(email=email, password="Changed-password-42"))
+
+    def test_wrong_current_password_preserves_signin(self):
+        from claim_platform.contracts import PasswordChange
+        email, token, user = self.security_account()
+        with self.assertRaises(Exception) as error:
+            self.service.change_password(user, PasswordChange(current_password="Wrong-password-123", new_password="Changed-password-42"))
+        self.assertEqual(error.exception.status_code, 403)
+        self.assertEqual(self.service.authenticate(token)["id"], user["id"])
+        self.service.login(Credentials(email=email, password=self.password))
+
+    def test_recovery_is_hashed_single_use_and_revokes_signins(self):
+        import hashlib
+        from claim_platform.models import Account
+        email, token, user = self.security_account()
+        code = self.service.issue_password_reset(email)
+        with self.db.sessions() as db:
+            account = db.get(Account, user["id"])
+            self.assertEqual(account.reset_hash, hashlib.sha256(code.encode()).hexdigest())
+            self.assertNotEqual(account.reset_hash, code)
+        data = {"token": code, "new_password": "Recovered-password-45"}
+        response = self.client.post("/api/auth/reset", json=data)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.client.post("/api/auth/reset", json=data).status_code, 400)
+        with self.assertRaises(Exception):
+            self.service.authenticate(token)
+        self.service.login(Credentials(email=email, password=data["new_password"]))
+
+    def test_expired_and_superseded_recovery_codes_are_rejected(self):
+        from datetime import timedelta
+        from claim_platform.models import Account, now
+        from claim_platform.contracts import PasswordReset
+        email, token, user = self.security_account()
+        old = self.service.issue_password_reset(email)
+        new = self.service.issue_password_reset(email)
+        with self.assertRaises(Exception):
+            self.service.reset_password(PasswordReset(token=old, new_password=self.password))
+        with self.db.sessions.begin() as db:
+            db.get(Account, user["id"]).reset_expires_at = now() - timedelta(seconds=1)
+        with self.assertRaises(Exception):
+            self.service.reset_password(PasswordReset(token=new, new_password=self.password))
+        self.assertEqual(self.service.authenticate(token)["id"], user["id"])
+
+    def test_password_change_cancels_pending_recovery(self):
+        from claim_platform.contracts import PasswordChange, PasswordReset
+        email, token, user = self.security_account()
+        code = self.service.issue_password_reset(email)
+        self.service.change_password(user, PasswordChange(current_password=self.password, new_password="Changed-password-42"))
+        with self.assertRaises(Exception):
+            self.service.reset_password(PasswordReset(token=code, new_password=self.password))
+
+    def test_auth_limit_survives_service_restart_and_changed_ip(self):
+        identity = uuid.uuid4().hex
+        for i in range(5):
+            self.service.reserve_auth_attempt("ip-" + str(i), identity)
+        restarted = ClaimService(self.db, self.storage.name)
+        with self.assertRaises(Exception) as error:
+            restarted.reserve_auth_attempt("different-ip", identity)
+        self.assertEqual(error.exception.status_code, 429)
+
+    def test_auth_limit_window_expires(self):
+        from datetime import timedelta
+        from claim_platform.models import AuthLimit, now
+        from sqlalchemy import update
+        identity = uuid.uuid4().hex
+        keys = None
+        for _ in range(5):
+            keys = self.service.reserve_auth_attempt(identity, identity)
+        with self.db.sessions.begin() as db:
+            db.execute(update(AuthLimit).where(AuthLimit.key.in_([key for key, _ in keys])).values(expires_at=now() - timedelta(seconds=1)))
+        self.assertEqual(len(self.service.reserve_auth_attempt(identity, identity)), 2)
+
+    def test_previous_window_success_cannot_reduce_new_window(self):
+        from datetime import timedelta
+        from claim_platform.models import AuthLimit, now
+        from sqlalchemy import update
+        identity = uuid.uuid4().hex
+        old = self.service.reserve_auth_attempt(identity, identity)
+        with self.db.sessions.begin() as db:
+            db.execute(update(AuthLimit).where(AuthLimit.key.in_([key for key, _ in old])).values(expires_at=now() - timedelta(seconds=2)))
+        with patch("claim_platform.service.now", return_value=now() + timedelta(seconds=2)):
+            fresh = self.service.reserve_auth_attempt(identity, identity)
+        self.service.release_auth_attempt(old)
+        with self.db.sessions() as db:
+            self.assertTrue(all(db.get(AuthLimit, key).attempts == 1 for key, _ in fresh))
+
+    def test_success_does_not_clear_previous_failures(self):
+        identity = uuid.uuid4().hex
+        for _ in range(4):
+            self.service.reserve_auth_attempt(identity, identity)
+        keys = self.service.reserve_auth_attempt(identity, identity)
+        self.service.release_auth_attempt(keys)
+        self.service.reserve_auth_attempt(identity, identity)
+        with self.assertRaises(Exception) as error:
+            self.service.reserve_auth_attempt(identity, identity)
+        self.assertEqual(error.exception.status_code, 429)
+
+    def test_auth_limit_atomic_reservations(self):
+        identity = uuid.uuid4().hex
+        def reserve(i):
+            try:
+                self.service.reserve_auth_attempt(identity, identity)
+                return True
+            except Exception as error:
+                if getattr(error, "status_code", None) != 429:
+                    raise
+                return False
+        if self.database_url.startswith("mysql"):
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=10) as pool:
+                results = list(pool.map(reserve, range(10)))
+        else:
+            # Shared SQLite in-memory fixtures do not support concurrent sessions.
+            results = [reserve(i) for i in range(10)]
+        self.assertEqual(results.count(True), 5)
+
+    def test_security_events_are_admin_only_and_redacted(self):
+        email, token, user = self.security_account()
+        code = self.service.issue_password_reset(email)
+        self.assertEqual(self.client.get("/api/security/events").status_code, 403)
+        self.login(self.client, self.admin_email)
+        response = self.client.get("/api/security/events")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(any(e["action"] == "reset_issued" for e in response.json()))
+        for secret in (email, token, code, self.password):
+            self.assertNotIn(secret, response.text)
+
+    def test_claim_and_packet_access_are_audited(self):
+        row = self.create()
+        self.client.get("/api/claims/" + row["id"])
+        self.client.get("/api/claims/" + row["id"] + "/packet")
+        self.login(self.client, self.admin_email)
+        events = self.client.get("/api/security/events").json()
+        actions = {e["action"] for e in events if e["resource_id"] == row["id"]}
+        self.assertTrue({"claim_read", "packet_read"}.issubset(actions))
+
     def test_db_policy_lookup_and_wrong_owner(self):
         result = self.client.get("/api/policies/lookup", params={"number": self.number}).json()
         self.assertEqual(result["policyholder_name"], "Maya Singh")

@@ -1,23 +1,19 @@
 """Product APIs mounted on the existing FastAPI app."""
 import base64
-import hashlib
-import time
-from collections import deque
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.exceptions import RequestValidationError
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import text
 
-from .contracts import Credentials, CustomerCreate, PolicyCreate, ClaimCreate, ClaimPatch, EvidenceUpload, UserView, CustomerView, PolicyView, ClaimView
+from .contracts import Credentials, PasswordChange, PasswordReset, CustomerCreate, PolicyCreate, ClaimCreate, ClaimPatch, EvidenceUpload, UserView, CustomerView, PolicyView, ClaimView
 
 
 def install(server):
     router = APIRouter()
-    attempts = {}
-    ip_attempts = {}
 
     def service():
         if server.platform is None:
@@ -45,41 +41,51 @@ def install(server):
 
     @router.post("/api/auth/login", response_model=UserView)
     def login(data: Credentials, request: Request, response: Response):
-        key = hashlib.sha256((request.client.host + data.email).encode()).hexdigest()
-        stamp = time.monotonic()
-        if len(attempts) > 1000:
-            attempts.clear()
-        recent = attempts.setdefault(key, deque(maxlen=5))
-        while recent and stamp - recent[0] > 60:
-            recent.popleft()
-        if len(recent) >= 5:
-            raise HTTPException(429, "Too many sign-in attempts. Wait one minute")
-        recent.append(stamp)
-        ip_key = hashlib.sha256(request.client.host.encode()).hexdigest()
-        if len(ip_attempts) > 1000:
-            ip_attempts.clear()
-        ip_recent = ip_attempts.setdefault(ip_key, deque(maxlen=30))
-        while ip_recent and stamp - ip_recent[0] > 60:
-            ip_recent.popleft()
-        if len(ip_recent) >= 30:
-            raise HTTPException(429, "Too many sign-in attempts. Wait one minute")
-        ip_recent.append(stamp)
+        keys = service().reserve_auth_attempt(request.client.host, data.email)
         token = service().login(data)
-        recent.clear()
-        ip_recent.pop()
+        service().release_auth_attempt(keys)
         for name in ("smartclaim_auth", "intake_owner"):
             response.set_cookie(name, token, httponly=True, samesite="strict", secure=request.url.scheme == "https", max_age=28800)
         return service().authenticate(token)
+
+    async def close_account_sessions(account_id):
+        for intake in list(server.sessions.values()):
+            if intake.owner == account_id:
+                await server.discard_session(intake)
+
+    def clear_auth_cookies(response):
+        response.delete_cookie("smartclaim_auth")
+        response.delete_cookie("intake_owner")
+
+    @router.post("/api/auth/password")
+    async def change_password(data: PasswordChange, request: Request, response: Response):
+        current = user(request)
+        keys = await run_in_threadpool(service().reserve_auth_attempt, request.client.host, current["id"], "password_change")
+        await run_in_threadpool(service().change_password, current, data)
+        await run_in_threadpool(service().release_auth_attempt, keys)
+        await close_account_sessions(current["id"])
+        clear_auth_cookies(response)
+        return {"password_changed": True, "sign_in_required": True}
+
+    @router.post("/api/auth/reset")
+    async def reset_password(data: PasswordReset, request: Request, response: Response):
+        keys = await run_in_threadpool(service().reserve_auth_attempt, request.client.host, request.client.host, "password_reset")
+        account_id = await run_in_threadpool(service().reset_password, data)
+        await run_in_threadpool(service().release_auth_attempt, keys)
+        await close_account_sessions(account_id)
+        clear_auth_cookies(response)
+        return {"password_changed": True, "sign_in_required": True}
+
+    @router.get("/api/security/events")
+    def security_events(request: Request):
+        return service().security_events(user(request))
 
     @router.post("/api/auth/logout")
     async def logout(request: Request, response: Response):
         current = user(request)
         service().logout(request.cookies.get("smartclaim_auth"))
-        for intake in list(server.sessions.values()):
-            if intake.owner == current["id"]:
-                await server.discard_session(intake)
-        response.delete_cookie("smartclaim_auth")
-        response.delete_cookie("intake_owner")
+        await close_account_sessions(current["id"])
+        clear_auth_cookies(response)
         return {"signed_out": True}
 
     @router.get("/api/auth/me", response_model=UserView)
@@ -92,7 +98,7 @@ def install(server):
             return {"ready": True, "mode": "prototype", "durable_storage": False}
         with service().db.engine.connect() as connection:
             revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
-            if revision != "0001":
+            if revision != "0002":
                 raise HTTPException(503, "Database migration is required before product use")
         return {"ready": True, "mode": "product", "durable_storage": True, "schema": revision}
 
@@ -136,6 +142,7 @@ def install(server):
     def claim(claim_id: str, request: Request):
         current = user(request)
         result = service().claim(current, claim_id)
+        service().audit(current["id"], "claim_read", claim_id)
         intake = service().hydrate(current, claim_id, server.IntakeSession)
         result["state"] = server._current_ui_state(intake)
         result["evidence"] = service().evidence(current, claim_id)
@@ -158,7 +165,9 @@ def install(server):
 
     @router.get("/api/claims/{claim_id}/packet")
     def packet(claim_id: str, request: Request):
-        intake = service().hydrate(user(request), claim_id, server.IntakeSession)
+        current = user(request)
+        intake = service().hydrate(current, claim_id, server.IntakeSession)
+        service().audit(current["id"], "packet_read", claim_id)
         return server.packet_response(intake)
 
     @router.get("/api/claims/{claim_id}/evidence")

@@ -40,8 +40,8 @@ if (typeof document !== "undefined") (async function () {
   }
   function element(tag, text, className) { const node = document.createElement(tag); if (text) node.textContent = text; if (className) node.className = className; return node; }
   function card(title, lines) { const node = element("article", "", "record-card"); node.append(element("h3", title)); lines.forEach(text => node.append(element("p", text))); return node; }
-  function showLogin() { account = null; current = null; $("loginPanel").hidden = false; $("dashboard").hidden = true; $("claimDetail").hidden = true; $("signOut").hidden = true; }
-  function showDashboard() { $("loginPanel").hidden = true; $("dashboard").hidden = false; $("claimDetail").hidden = true; $("signOut").hidden = false; }
+  function showLogin() { account = null; current = null; $("loginPanel").hidden = false; $("recoveryPanel").hidden = false; $("passwordForm").reset(); $("resetForm").reset(); $("dashboard").hidden = true; $("claimDetail").hidden = true; $("signOut").hidden = true; }
+  function showDashboard() { $("loginPanel").hidden = true; $("recoveryPanel").hidden = true; $("dashboard").hidden = false; $("claimDetail").hidden = true; $("signOut").hidden = false; }
   async function dashboard() {
     const [policies, claims, customers] = await Promise.all([api("/api/policies"), api("/api/claims"), api("/api/claimants")]);
     showDashboard();
@@ -119,6 +119,16 @@ if (typeof document !== "undefined") (async function () {
     }
   }
   $("loginForm").onsubmit = event => { event.preventDefault(); const form = event.currentTarget; action(form.querySelector("button"), async () => { account = await api("/api/auth/login", {method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form)))}); form.reset(); await dashboard(); $("notice").hidden = true; }); };
+  for (const [id, path] of [["passwordForm", "/api/auth/password"], ["resetForm", "/api/auth/reset"]]) $(id).onsubmit = event => {
+    event.preventDefault(); const form = event.currentTarget;
+    action(form.querySelector("button"), async () => {
+      const values = Object.fromEntries(new FormData(form));
+      if (values.new_password !== values.confirmation) throw new Error("The new passwords must match.");
+      delete values.confirmation;
+      await api(path, {method: "POST", body: JSON.stringify(values)});
+      form.reset(); showLogin(); notify("Password changed. Please sign in with your new password.");
+    });
+  };
   $("signOut").onclick = () => action($("signOut"), async () => { await api("/api/auth/logout", {method: "POST"}); showLogin(); });
   $("refreshButton").onclick = () => action($("refreshButton"), dashboard);
   $("backButton").onclick = () => action($("backButton"), dashboard);

@@ -1,7 +1,9 @@
 import base64
 from datetime import date, datetime
-from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from typing import Annotated, Literal
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+
+Password = Annotated[str, StringConstraints(strip_whitespace=False, min_length=12, max_length=128)]
 
 
 class StrictModel(BaseModel):
@@ -10,7 +12,7 @@ class StrictModel(BaseModel):
 
 class Credentials(StrictModel):
     email: str = Field(min_length=3, max_length=254)
-    password: str = Field(min_length=12, max_length=128)
+    password: Password
 
     @field_validator("email")
     @classmethod
@@ -23,6 +25,16 @@ class Credentials(StrictModel):
 class CustomerCreate(Credentials):
     name: str = Field(min_length=1, max_length=150)
     phone: str | None = Field(default=None, max_length=40)
+
+
+class PasswordChange(StrictModel):
+    current_password: Password
+    new_password: Password
+
+
+class PasswordReset(StrictModel):
+    token: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+    new_password: Password
 
 
 class PolicyCreate(StrictModel):
