@@ -8,8 +8,22 @@ claimant mentions while the conversation keeps going.
 from __future__ import annotations
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Any
+
+_provider = ContextVar("policy_lookup_provider", default=None)
+
+
+@contextmanager
+def policy_provider(provider):
+    """Request/task-scoped DB lookup; never leaks another claimant's directory."""
+    token = _provider.set(provider)
+    try:
+        yield
+    finally:
+        _provider.reset(token)
 
 POLICY_RECORDS: dict[str, dict[str, Any]] = {
     "H044721": {
@@ -123,7 +137,7 @@ def policy_review(claim) -> list[str]:
         issues.append("Policy status needs human review")
     normalize = lambda text: re.sub(r"[^a-z]", "", text.lower())
     if normalize(claim.policyholder_name) != normalize(record["policyholder_name"]):
-        issues.append("Claimant name differs from the mock policyholder record")
+        issues.append("Claimant name differs from the recorded policyholder")
     return issues
 
 
@@ -146,6 +160,8 @@ def normalize_policy_number(value: str) -> str:
 def lookup_policy(policy_number: str) -> dict[str, Any]:
     """Return the policy record for a policy number, or a not-found payload."""
 
+    if _provider.get() is not None:
+        return _provider.get()(policy_number)
     key = normalize_policy_number(policy_number)
     if not key:
         return {

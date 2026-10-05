@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 EvidenceSourceKind = Literal["original_camera_capture", "uploaded_evidence", "generated_illustration"]
@@ -77,6 +77,16 @@ class ClaimNarrative(BaseModel):
     evidence_records: list[EvidenceRecord] = Field(default_factory=list)
     safety_facts: list[SafetyFact] = Field(default_factory=list)
     fact_sources: list[FactSource] = Field(default_factory=list)
+
+    @field_validator("policyholder_name", "policy_number", "contact_method", "loss_location", "time_of_loss",
+                     "date_of_loss", "reported_date", "loss_description", "damage_description", "raw_narrative_summary")
+    @classmethod
+    def bounded_fact(cls, value, info):
+        limits = {"policyholder_name": 150, "policy_number": 80, "contact_method": 254,
+                  "loss_location": 1000, "time_of_loss": 40, "date_of_loss": 40, "reported_date": 40}
+        if len(value) > limits.get(info.field_name, 8000):
+            raise ValueError("Claim fact exceeds its supported length")
+        return value
 
 
 class FieldValidation(BaseModel):

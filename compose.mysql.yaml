@@ -1,0 +1,15 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: smartclaim
+      MYSQL_USER: smartclaim
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set a local application password in the terminal}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a local root password in the terminal}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - smartclaim_mysql:/var/lib/mysql
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+volumes:
+  smartclaim_mysql:

@@ -468,7 +468,8 @@ async function createSession(resume = false) {
   if (resetting) return;
   resetting = true;
   newIntakeButton.disabled = true;
-  const previous = sessionId || sessionStorage.getItem("intakeSession");
+  const productClaim = window.location.search?.includes("claim=") ? new URLSearchParams(window.location.search).get("claim") : null;
+  const previous = productClaim || sessionId || sessionStorage.getItem("intakeSession");
   disconnectLive();
   const epoch = generation;
   seenEvents.clear();
@@ -482,7 +483,11 @@ async function createSession(resume = false) {
   pageDate.textContent = `Claim intake notes · ${new Date().toLocaleDateString([], { month: "short", day: "numeric" })}`;
   try {
     let payload;
-    if (resume && previous) {
+    if (productClaim) {
+      payload = await api(`/api/sessions/${productClaim}`);
+      document.querySelector("#packetDisclosure").textContent = "Your acknowledged claim data is saved. This packet has not been submitted to an insurer.";
+      document.querySelector("#backToDashboard").hidden = false;
+    } else if (resume && previous) {
       try { payload = await api(`/api/sessions/${previous}`); } catch (_) { sessionStorage.removeItem("intakeSession"); }
     } else if (previous) {
       await api(`/api/sessions/${previous}`, { method: "DELETE" }).catch(() => {});
@@ -494,8 +499,8 @@ async function createSession(resume = false) {
     setState(payload.state);
     const health = await api("/api/health");
     window.claimAvatar?.configure(health.avatar);
-    modelLabel.textContent = `${health.live_model} · sketches by ${health.sketch_model}`;
-    setStatus(payload.has_api_key ? "Ready" : "API key required", payload.has_api_key ? "" : "danger");
+    modelLabel.textContent = productClaim ? "Your claims assistant · AI-assisted intake" : `${health.live_model} · sketches by ${health.sketch_model}`;
+    setStatus(payload.has_api_key ? "Ready" : productClaim ? "Assistant temporarily unavailable" : "API key required", payload.has_api_key ? "" : "danger");
     textInput.focus();
   } catch (error) {
     setStatus("Backend unavailable", "danger");
@@ -543,7 +548,7 @@ function connectLive() {
         resolve();
       } else if (message.type === "session") {
         window.claimAvatar?.configure(message.avatar);
-        modelLabel.textContent = `${message.model} · sketches by ${message.sketch_model}`;
+        modelLabel.textContent = window.location.search?.includes("claim=") ? "Your claims assistant · AI-assisted intake" : `${message.model} · sketches by ${message.sketch_model}`;
       } else if (message.type === "processing") {
         processing = message.active;
         render();
@@ -832,7 +837,10 @@ function playPcm24(base64) {
 
 micButton.addEventListener("click", () => (isRecording ? stopLiveVoice() : startLiveVoice()));
 cameraButton.addEventListener("click", () => (cameraStream ? stopCamera() : startCamera()));
-newIntakeButton.addEventListener("click", () => createSession(false));
+newIntakeButton.addEventListener("click", () => {
+  if (window.location.search?.includes("claim=")) { window.location.href = "/"; return; }
+  createSession(false);
+});
 window.addEventListener("pagehide", disconnectLive);
 textForm.addEventListener("submit", (event) => {
   event.preventDefault();
