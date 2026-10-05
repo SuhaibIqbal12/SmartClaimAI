@@ -1,183 +1,114 @@
 # SmartClaimAI
 
-**AI-assisted insurance intake · FastAPI · Google ADK / Gemini · MySQL**
+**AI-assisted insurance claim intake with durable claim review.**
 
-SmartClaimAI collects incident facts through voice, text, camera captures and file uploads, tracks missing information, and prepares a packet for human review. It does not decide coverage or submit claims to an insurer.
+SmartClaimAI helps a claimant record an incident through conversation, review the captured facts, attach original evidence and prepare a claim packet for human review. Its deterministic workflow tracks missing information and keeps confirmed corrections authoritative.
 
-## Current implementation
+> AI assists with intake. SmartClaimAI does not decide coverage, approve a claim or submit it to an insurer.
 
-- Authenticated claimant portal and read-only operations review, with administrator customer/policy provisioning.
-- MySQL schema and Alembic migrations for claimants, policies, claims, conversation turns, evidence, accounts and login sessions.
-- DB-backed policy lookup scoped to the signed-in claimant, idempotent claim creation, transaction checkpoints and optimistic version checks.
-- Validated AI extraction, explicit correction form, conservative fact provenance and canonical server-side progress.
-- Private original-image storage with integrity hashes; originals are saved before analysis. AI analysis never certifies authenticity.
-- Existing voice, camera, AudioWorklet, avatar, transcript deduplication and provider-failure recovery paths retained.
+## What it does
 
-**Verification limits:** relational/API behavior is tested with isolated SQLite fixtures and actual MySQL 8.4 in GitHub CI. Local MySQL socket creation remains blocked. Browser execution and physical media devices are not verified. No Gemini key is available here. See [PRODUCT_AUDIT.md](PRODUCT_AUDIT.md) for exact results and remaining acceptance checks. This is a product foundation awaiting those checks, not a verified production release.
+- Provides authenticated claimant and administrator portals.
+- Stores claimant-owned policies, claims, conversation turns and evidence in MySQL.
+- Supports voice and text intake, plus camera or file evidence in the existing live interface.
+- Validates extracted facts and tracks their sources, review corrections and outstanding checklist items.
+- Saves validated original images before AI analysis and records hashes for integrity checks.
+- Preserves claim state across refreshes and server restarts; rejects stale updates.
+- Produces a review packet whose status does not imply insurer submission.
+- Handles provider failures without treating an unsuccessful update as a confirmed save.
 
-## Choose a mode
+## Project status
 
-| Mode | Configuration | Storage | Entry page |
-|---|---|---|---|
-| Local prototype | No `SMARTCLAIM_DATABASE_URL` | Memory only; expires/restart loses data | Existing conversation interface |
-| Product | Migrated `mysql+pymysql` URL | MySQL + private evidence directory | Sign-in / claims dashboard |
+The automated suites pass locally and in MySQL-backed GitHub Actions. Gemini live access, physical camera/microphone behavior and real-browser acceptance still need testing on a configured machine. This repository is a tested product foundation, not a claim of production certification.
 
-The local prototype remains available for regression checks. Product mode never silently falls back to memory if MySQL fails.
+| Verification | Result |
+|---|---:|
+| Local automated checks | 235 passed |
+| MySQL CI automated checks | 274 passed |
+| Failed, errored or skipped in final runs | 0 |
 
-## Setup
+[View the latest successful GitHub Actions run](https://github.com/SuhaibIqbal12/SmartClaimAI/actions/runs/37231125472) · [Read the audit and remaining acceptance steps](LEFTOVER_WORK.md)
 
-See [PRODUCT_SETUP.md](PRODUCT_SETUP.md) for complete Windows/VS Code commands, MySQL setup, migrations, administrator creation and development claimant provisioning. Keep your existing Gemini `.env` unchanged.
+## Technology and engineering skills
 
-```bash
-python -m venv .venv
-# Windows: .\.venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-# Set SMARTCLAIM_DATABASE_URL securely in the terminal, then:
-python -m alembic upgrade head
-python -m claim_platform.manage create-admin
-python -m claim_platform.manage seed-demo
-python -m uvicorn live_demo.server:app --host 127.0.0.1 --port 4177
-```
-
-Open [localhost:4177](http://127.0.0.1:4177/). Without the database variable the same server starts the memory-only prototype. Product sign-in credentials are created interactively; there are no built-in passwords. Do not seed fictional customers into a real customer database.
+| Area | Technologies and patterns used |
+|---|---|
+| Backend APIs | Python, FastAPI, HTTP and WebSocket endpoints |
+| AI integration | Google ADK and Gemini, structured outputs, provider-failure handling |
+| Data validation | Pydantic schemas, deterministic claim rules and canonical state |
+| Persistence | MySQL 8, SQLAlchemy, Alembic migrations, transaction checkpoints |
+| Identity and access | Password hashing, role-based access, ownership checks, signed-in sessions, shared rate limits |
+| Evidence handling | Image validation, private file storage, SHA-256 integrity hashes |
+| Frontend | HTML, CSS, JavaScript, browser media APIs |
+| Testing and automation | Python `unittest`, Node.js tests, jsdom API integration, GitHub Actions with MySQL service |
+| Reliability patterns | Idempotency, optimistic version checks, durable recovery, sanitized errors |
 
 ## Architecture
 
-Browser → authenticated FastAPI routes → claim service → structured ADK/Gemini extraction → Pydantic and deterministic rules → relational transaction → canonical state / checklist / packet.
+```mermaid
+flowchart LR
+    Browser[Claimant or administrator portal] --> API[FastAPI HTTP and WebSocket]
+    API --> Service[Claim service and access checks]
+    Service --> AI[Structured AI extraction]
+    Service --> Rules[Validation and deterministic workflow]
+    Rules --> Store[(MySQL claim state)]
+    Service --> Evidence[(Private original evidence)]
+    Store --> Review[Checklist and review packet]
+    Evidence --> Review
+```
 
-`claim_platform/` owns identity, policy lookup, persistence, corrections and evidence. `agent.py`, `schemas.py` and `policies.py` retain the existing claim workflow. `live_demo/server.py` adapts both HTTP and Live WebSocket events to durable checkpoints. The AI receives no SQL credentials or database execution tool.
+The model does not receive SQL credentials or direct database access. The service validates and persists accepted changes; checklist progress and packet readiness come from canonical claim state, not an AI success message. Camera images are stored as originals before their separate analysis step.
 
-See [PLATFORM_ARCHITECTURE.md](PLATFORM_ARCHITECTURE.md) for schema, endpoints, failure behavior and security boundaries, and [DEPLOYMENT_PREPARATION.md](DEPLOYMENT_PREPARATION.md) for the release gates. Nothing was deployed.
+## Run locally
 
-## Testing
+Use the complete [Windows/VS Code setup guide](PRODUCT_SETUP.md). Product mode requires Python 3.12+, MySQL 8+ and database migration `0002`.
 
-```bash
-python -m unittest discover -s tests -p 'test_*.py'
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+# Set SMARTCLAIM_DATABASE_URL securely in this terminal; setup guide has steps.
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m claim_platform.manage create-admin
+.\.venv\Scripts\python.exe -m uvicorn live_demo.server:app --host 127.0.0.1 --port 4177
+```
+
+Open [http://127.0.0.1:4177](http://127.0.0.1:4177) and check `/api/ready` reports `product` mode with schema `0002`. Without a database URL, the server starts the earlier memory-only prototype; prototype data is not durable. Keep `.env` and database credentials private. Never seed fictional accounts into a real customer database.
+
+## Test
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p 'test_*.py'
 npm ci --ignore-scripts
 npm test
-# Set SMARTCLAIM_TEST_PYTHON to your venv Python executable if necessary:
+$env:SMARTCLAIM_TEST_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
 npm run test:portal-integration
 ```
 
-The portal integration tests emulate the DOM and call real FastAPI routes with TestClient. They do not prove physical-browser/device compatibility. For MySQL tests, create a dedicated `smartclaim_test` database and set `SMARTCLAIM_TEST_DATABASE_URL`; see setup instructions. Never point tests at production.
+The local suites use isolated fixtures and mock provider responses. CI also runs the platform tests against a disposable MySQL 8 service. DOM integration calls the real FastAPI routes but does not replace real-browser or device testing. For database setup and manual acceptance, see [PRODUCT_SETUP.md](PRODUCT_SETUP.md).
 
-Historical reliability reports remain in `AUDIT.md`, `CURRENT_AUDIT.md`, `FAILURE_RECOVERY.md` and `CUSTOMER_RELIABILITY_AUDIT.md`. Their counts describe earlier versions; the current results are in `PRODUCT_AUDIT.md`: 217 local checks and 243 checks in MySQL CI passed, with zero failures/errors/skips.
+## Repository map
 
-## Optional live avatar
+| Path | Purpose |
+|---|---|
+| `claim_platform/` | Account, policy, claim, evidence and persistence services |
+| `migrations/` | Versioned Alembic schema migrations |
+| `live_demo/` | Existing conversation UI, server, and claimant/admin portal |
+| `tests/` | Workflow, security, persistence, client and portal regression suites |
+| `.github/workflows/` | Automated Python, client and MySQL CI |
+| `PRODUCT_SETUP.md` | Local setup and step-by-step acceptance |
+| `PLATFORM_ARCHITECTURE.md` | Product data model and application design |
+| `PRODUCT_AUDIT.md` | Engineering audit and verified findings |
+| `LEFTOVER_WORK.md` | Latest test counts, remaining gaps and manual test plan |
+| `DEPLOYMENT_PREPARATION.md` | Outstanding production requirements |
 
-Requires Google Cloud access to Gemini Live and Application Default Credentials. The Python requirements include avatar support.
+## Safety and release limits
 
-```bash
-gcloud auth application-default login
-```
-
-Add to `.env`, then restart the server:
-
-```dotenv
-FNOL_AVATAR_NAME=Kira
-FNOL_AVATAR_PROJECT=your-project-id
-FNOL_AVATAR_LOCATION=us-central1
-FNOL_AVATAR_VOICE=Kore
-```
-
-* Keep `GOOGLE_API_KEY` and `GOOGLE_GENAI_USE_VERTEXAI=False` for claim processing and sketches.
-* Only the avatar connection uses the Cloud project and credentials above.
-* Leave both `FNOL_AVATAR_NAME` and `FNOL_AVATAR_IMAGE` unset for voice-only mode.
-* Playback requires Media Source Extensions and H.264/AAC support. Unsupported browsers use voice mode.
-* If autoplay is blocked, select **Play voice and video**. Decoder failures offer **Continue with voice**.
-* Avatar video is separate from the claimant's camera and never counts as evidence.
-
-### Custom appearance
-
-Custom portraits require a Google Cloud project allowlisted for custom avatars.
-
-```dotenv
-FNOL_AVATAR_IMAGE=/path/to/your/avatar.png
-FNOL_AVATAR_VOICE=Kore
-```
-
-* Supply a PNG under 5 MB, at least 704 × 1280 pixels.
-* Paths can be absolute or relative to the app directory.
-* The image overrides `FNOL_AVATAR_NAME` as the API's avatar reference.
-* Stock-avatar clothing cannot be changed through a prompt.
-
-## Configuration
-
-Restart the server after changing `.env`.
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `FNOL_GEMINI_LIVE_MODEL` | `gemini-3.8-live` | Live conversation and avatar |
-| `FNOL_SKETCH_MODEL` | `gemini-3.1-flash-image` | Incident sketches |
-| `FNOL_VOICE` | `Kore` | Voice-only responses |
-| `FNOL_TRANSCRIPTION_VOCABULARY` | Empty | Comma-separated speech-recognition hints |
-| `FNOL_AVATAR_NAME` | Empty | Prebuilt avatar; empty disables it unless an image is set |
-| `FNOL_AVATAR_PROJECT` | Empty | Avatar Cloud project |
-| `FNOL_AVATAR_LOCATION` | `us-central1` | Avatar API region |
-| `FNOL_AVATAR_VOICE` | `Kore` | Avatar voice |
-| `FNOL_AVATAR_IMAGE` | Empty | Custom portrait path |
-
-Vocabulary hints are optional, do not establish identity, and do not guarantee spelling. The template includes no personal name overrides or fixed conversation script.
-
-## Camera and sketch behavior
-
-| Input | Behavior |
-| --- | --- |
-| Camera off, with enough incident detail | Draw an illustration |
-| Camera on, showing damage | Capture and independently verify the frame |
-| Unclear camera view | Ask for a clearer view |
-| Explicit diagram request | Draw in either camera mode |
-| Correction to a sketch | Redraw using the corrected details |
-
-* Greetings, vague descriptions, and no-loss inspections do not trigger automatic sketches.
-* Generated sketches are illustrations, not photographic evidence.
-* Documents described as available are not marked received until captured by the server.
-
-## Try a claim
-
-Use this fictional example with the camera off:
-
-> I'm Maya Singh, policy H0-44721. Our basement flooded when the sump pump failed.
->
-> Nobody is hurt. Water entered by the stairs and spread across the carpet toward the boxes.
-
-The agent checks the mock policy, records the facts, asks for missing details, and sketches when it has enough scene information.
-
-### Mock policies
-
-| Policy | Policyholder | Type | Status |
-| --- | --- | --- | --- |
-| H0-44721 | Maya Singh | Homeowners | Active |
-| AUTO-90210 | Jordan Lee | Auto | Active |
-| RNT-3008 | Priya Shah | Renters | Active |
-| TRV-7711 | Alex Chen | Travel | Active |
-| MED-5520 | Sam Rivera | Medical reimbursement | Active |
-| AUTO-11111 | Chris Park | Auto | Lapsed |
-
-Unknown, lapsed, mismatched, and out-of-period policies route to human review. These records are examples, not a carrier connection.
-
-## Architecture
-
-| Component | Responsibility |
-| --- | --- |
-| `agent.py` | ADK graph: normalization, classification, validation, and packet generation |
-| `policies.py`, `schemas.py` | Intake rules, routing, and structured data |
-| `policy_directory.py` | Mock policy records |
-| `live_demo/live_tools.py` | Live configuration, prompts, and tool declarations |
-| `live_demo/server.py` | Sessions, WebSocket transport, tools, and downloads |
-| `live_demo/app.js` | Conversation, camera input, and notebook updates |
-| `live_demo/avatar.js` | Synchronized avatar playback, interruption, and fallback |
-| `live_demo/index.html`, `styles.css` | Responsive interface |
-
-* `gemini-3.8-live` handles conversation, camera input, and optional avatar output.
-* `gemini-3.8-flash` extracts claim facts and verifies captured photos.
-* `gemini-3.1-flash-image` generates sketches.
-* Background tools: `lookup_policy`, `sync_claim_packet`, `pin_evidence_photo`, and `draw_incident_sketch`.
-* Tools run without blocking conversation. Urgent results can interrupt; other results arrive when idle.
-* The claim graph also runs after finalized claimant turns and caches results by claim revision.
-
+- Claim packets are for review; they are not insurer submissions or coverage decisions.
+- Image analysis does not certify authenticity.
+- Live Gemini requires a locally configured provider key and available quota. Do not put keys in client code, README examples or Git commits.
+- Test with fictional claimants. Complete browser, microphone, camera, privacy, backup, MFA and operational security reviews before any production use.
+- Preserve the upstream Apache-2.0 license and notices in `LICENSE` and `NOTICE`.
 
 ## License and attribution
 
-Built on the insurance claim live-agent example from Shubham Saboo's awesome-llm-apps project. The Apache-2.0 license and required upstream notices are preserved in `LICENSE` and `NOTICE`. SmartClaimAI-specific reliability, persistence, portal and test changes are additions to that base.
+This project adapts the insurance claim live-agent example from [Shubham Saboo's awesome-llm-apps repository](https://github.com/Shubhamsaboo/awesome-llm-apps). Upstream license and attribution notices are preserved. SmartClaimAI-specific persistence, access controls, portals and tests extend that example.
