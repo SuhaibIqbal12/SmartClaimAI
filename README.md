@@ -8,6 +8,12 @@ An insurance claim agent that can talk, listen, see damage through your camera, 
 
 The agent records details in a field notebook, checks mock policy records, and asks for missing information. A background agent team applies intake rules and prepares a downloadable claim packet with notes, captured evidence, and illustrations for human review.
 
+## Frontend preview
+
+![SmartClaimAI frontend showing the assistant controls, claim summary, conversation, and checklist](assets/smartclaimai-frontend.jpg)
+
+*Frontend layout preview. The backend was not connected when this screenshot was captured; live AI and device behavior require a configured local server.*
+
 ## Features
 
 * **Live conversation:** speak or type, with live transcripts.
