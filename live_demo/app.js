@@ -232,7 +232,7 @@ function buildNotes() {
     }
   }
   if (!notes.length) {
-    notes.push({ key: "empty", cls: "aside", text: "Waiting for the claimant. Tap Talk, show the camera, or type below." });
+    notes.push({ key: "empty", cls: "aside", text: "Your claim details will appear here as you share them. Start talking or send a message to begin." });
   }
   const notices = [...serviceNotices.values()].map(id =>
     (state.transcript || []).find(turn => turn.id === id)).filter(Boolean);
@@ -252,6 +252,7 @@ function claimantHasSpoken() {
 
 function renderNotes() {
   const notes = buildNotes();
+  notesEl.dataset.empty = notes.some((note) => note.key === "empty") ? "true" : "false";
   notesEl.innerHTML = notes
     .map((note) => {
       const fresh = !seenNotes.has(note.key);
@@ -718,7 +719,7 @@ async function startLiveVoice() {
 function stopLiveVoice(closeSocket = true) {
   isRecording = false;
   micButton.classList.remove("active");
-  micButton.querySelector(".round-label").textContent = "Talk";
+  micButton.querySelector(".round-label").textContent = "Start talking";
   if (inputProcessor?.port) {
     inputProcessor.port.postMessage('stop');
     inputProcessor.port.onmessage = null;
@@ -780,7 +781,7 @@ function stopCamera() {
   cameraPreview.srcObject = null;
   cameraStage.hidden = true;
   cameraButton.classList.remove("active");
-  cameraButton.querySelector(".round-label").textContent = "Show camera";
+  cameraButton.querySelector(".round-label").textContent = "Camera";
   if (wasOn && liveSocket?.readyState === WebSocket.OPEN) {
     liveSocket.send(JSON.stringify({ type: "camera_state", enabled: false }));
     if (!isRecording) setStatus("Camera off, describing the scene", "");
@@ -846,7 +847,7 @@ document.querySelector("#closePacket").addEventListener("click", () => packetDia
 if (window.claimAvatar) {
   window.claimAvatar.onFallback = () => {
     disconnectLive();
-    setStatus("Voice mode — tap Talk to reconnect", "neutral");
+    setStatus("Voice mode — select Start talking to reconnect", "neutral");
   };
 }
 
@@ -877,3 +878,4 @@ pinboardEl.addEventListener('click', async event => {
 });
 
 createSession(true);
+

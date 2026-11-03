@@ -3,33 +3,39 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Insurance Claim Live Agent Team</title>
+    <title>SmartClaimAI · Claim workspace</title>
+    <meta name="description" content="A guided insurance claim workspace. Talk through an incident, capture evidence, and prepare an adjuster handoff." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&family=Patrick+Hand&family=Inter:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=three-column-4" />
+    <link rel="stylesheet" href="./styles.css?v=workspace-1" />
   </head>
   <body>
+    <a class="skip-link" href="#workspace">Skip to claim workspace</a>
     <div class="desk">
       <header class="desk-bar">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
           <div>
-            <h1>Insurance Claim Live Agent Team</h1>
-            <p id="modelLabel" class="brand-sub">Connecting to Gemini</p>
+            <h1>SmartClaim<span>AI</span></h1>
+            <p id="modelLabel" class="brand-sub">AI-assisted claims workspace</p>
           </div>
         </div>
-        <button id="openPacket" class="ghost-button" type="button">Adjuster packet</button>
+        <div class="header-actions"><span class="demo-label">Demo workspace</span><button id="openPacket" class="ghost-button" type="button">View claim packet <span aria-hidden="true">↗</span></button></div>
       </header>
 
-      <main class="desk-layout">
+      <section class="workspace-intro" aria-labelledby="workspaceTitle">
+        <div><p class="eyebrow">CLAIM INTAKE / WORKSPACE</p><h2 id="workspaceTitle">A little clarity. A lot less paperwork.</h2><p>Tell us what happened. Your assistant will help put the details together.</p></div>
+        <div class="workspace-context"><span class="context-icon" aria-hidden="true">✧</span><div><strong>One conversation, organized.</strong><span>Voice, evidence &amp; claim details</span></div></div>
+      </section>
+      <main id="workspace" class="desk-layout">
         <aside class="side media-column" aria-label="Live call and camera">
           <section class="card call-card">
             <div class="card-head">
-              <span class="card-kicker">Live call</span>
+              <span class="card-kicker">Your claim assistant</span>
               <span id="callStatus" class="pill">Connecting</span>
             </div>
 
@@ -48,38 +54,48 @@
               <span class="camera-tag"><span class="rec-dot" aria-hidden="true"></span> Agent is watching</span>
             </div>
 
+            <div class="assistant-welcome">
+              <div class="voice-orb" aria-hidden="true"><div class="voice-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+              <h3>Let’s take it one step at a time.</h3><p>Start with what happened.<br /> Talk naturally, or type your response.</p>
+            </div>
             <div class="controls">
               <button id="micButton" class="round-button" type="button" aria-label="Start live voice">
                 <span class="icon-mic" aria-hidden="true"></span>
-                <span class="round-label">Talk</span>
+                <span class="round-label">Start talking</span>
               </button>
               <button id="cameraButton" class="round-button" type="button" aria-label="Show the damage on camera">
                 <span class="icon-camera" aria-hidden="true"></span>
-                <span class="round-label">Show camera</span>
+                <span class="round-label">Camera</span>
               </button>
               <button id="newIntakeButton" class="round-button subtle" type="button" aria-label="Start a new intake">
                 <span class="icon-new" aria-hidden="true"></span>
                 <span class="round-label">New intake</span>
               </button>
             </div>
+            <p class="control-hint">Your microphone and camera turn on only when you choose.</p>
           </section>
           <section class="card team-card">
             <div class="card-head">
               <span class="card-kicker">Claim team</span>
-              <span class="card-hint">Working in the background while the call continues</span>
+              <span class="card-hint">Updates as you go</span>
             </div>
             <ul id="teamFeed" class="team-feed" tabindex="0" aria-label="Claim team activity"></ul>
           </section>
         </aside>
 
-        <section class="notebook-wrap" aria-label="Field notebook" tabindex="0">
+        <section class="notebook-wrap" aria-label="Claim summary" tabindex="0">
           <div class="notebook">
-            <div class="holes" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="summary-heading"><div><p class="eyebrow">THE DETAILS, TOGETHER</p><h2>Your claim, taking shape.</h2></div><span class="draft-label">Draft</span></div>
             <div class="page-head">
               <span id="pageDate">Claim intake notes</span>
-              <span id="pageAgent">Gemini 3.8 Live, field notes</span>
+              <span id="pageAgent">Live summary</span>
             </div>
-            <div id="notes" class="notes"></div>
+            <div id="notes" class="notes" aria-live="polite" aria-relevant="additions text"></div>
+            <div class="claim-guide" aria-label="Getting started">
+              <div class="guide-document" aria-hidden="true"><span></span><span></span><span></span></div>
+              <h3>From your story to a clear summary.</h3><p>No forms to figure out. Just start with what you know.</p>
+              <ol><li><span>01</span><div><strong>Share the story</strong><p>What happened, where, and when.</p></div></li><li><span>02</span><div><strong>Add the evidence</strong><p>Show damage on camera when you’re ready.</p></div></li><li><span>03</span><div><strong>Review the details</strong><p>Check your summary and download the packet.</p></div></li></ol>
+            </div>
             <div id="pinboard" class="pinboard"></div>
             <div id="stamp" class="stamp" hidden></div>
             <div id="pen" class="pen" hidden><span class="pen-nib" aria-hidden="true"></span> writing</div>
@@ -88,16 +104,18 @@
         <aside class="side conversation-column" aria-label="Transcript and claim checklist">
           <section class="card transcript-card">
             <div class="card-head">
-              <span class="card-kicker">Transcript</span>
+              <span class="card-kicker">Conversation</span><span class="section-caption">Live transcript</span>
             </div>
             <div id="transcript" class="transcript" aria-live="polite" tabindex="0" role="region" aria-label="Conversation transcript"></div>
 
+            <p class="input-hint" id="inputHint">Prefer to type? Add your details below.</p>
             <form id="textForm" class="text-entry">
               <input
                 id="textInput"
                 type="text"
                 autocomplete="off"
-                placeholder="Or type what the claimant says..."
+                placeholder="Tell us what happened…"
+                aria-describedby="inputHint"
                 aria-label="Type a claimant response"
               />
               <button type="submit">Send</button>
@@ -106,7 +124,7 @@
 
           <section class="card needed-card">
             <div class="card-head">
-              <span class="card-kicker">Still needed</span>
+              <span class="card-kicker">Claim checklist</span>
               <span id="readiness" class="pill neutral">0% collected</span>
             </div>
             <button id="retryUpdate" type="button" class="ghost-button" hidden>Retry claim update</button>
@@ -115,6 +133,7 @@
 
         </aside>
       </main>
+      <footer class="workspace-footer"><span>SmartClaimAI <span aria-hidden="true">·</span> A clearer path from incident to intake.</span><span>Demo only · No claim is submitted automatically.</span></footer>
     </div>
 
     <dialog id="packetDialog" class="packet-dialog">
@@ -122,11 +141,12 @@
         <h2>Adjuster handoff packet</h2>
         <a id="downloadPacket" class="text-button" href="#" download>Download packet + evidence</a><button id="closePacket" type="button" aria-label="Close packet">Close</button>
       </div>
-      <pre id="packetMarkdown"></pre><p>Local demo: nothing is sent to an adjuster. Intakes expire after 30 minutes without activity. Download to keep a copy.</p>
+      <pre id="packetMarkdown"></pre><p class="packet-notice">Local demo: nothing is sent to an adjuster. Intakes expire after 30 minutes without activity. Download to keep a copy.</p>
     </dialog>
 
     <canvas id="frameCanvas" hidden></canvas>
     <script src="./avatar.js?v=4"></script>
-    <script src="./app.js?v=voice-turns-2"></script>
+    <script src="./app.js?v=workspace-1"></script>
   </body>
 </html>
+
