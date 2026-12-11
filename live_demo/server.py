@@ -238,7 +238,7 @@ def _client():
             detail="Missing google-genai package. Run pip install -r requirements.txt.",
         ) from exc
     if GENAI_CLIENT is None:
-        GENAI_CLIENT = genai.Client()
+        GENAI_CLIENT = genai.Client(http_options={"api_version": "v1beta"})
     return GENAI_CLIENT
 
 
