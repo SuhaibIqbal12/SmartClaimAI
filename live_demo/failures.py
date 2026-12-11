@@ -16,6 +16,8 @@ class Failure:
 
 def classify_failure(exc: Exception) -> Failure:
     code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    if code is None:
+        code = getattr(getattr(exc, "response", None), "status_code", None)
     status = getattr(exc, "status", None)
     if code == 429 or status == "RESOURCE_EXHAUSTED":
         return Failure("provider_quota", "The AI service has reached its usage limit. Your conversation remains in this session. Please try again shortly.", 30, 429)
@@ -29,6 +31,8 @@ def classify_failure(exc: Exception) -> Failure:
         return Failure("provider_timeout", "The AI service took too long to respond. Your conversation remains in this session. Please retry.", 5)
     if code in {500, 502, 503, 504} or isinstance(exc, (ConnectionError, OSError)):
         return Failure("provider_unavailable", "The AI service is temporarily unavailable. Your conversation remains in this session. Please try again shortly.", 5, code if isinstance(code, int) else None)
+    if isinstance(code, int) and 400 <= code < 600:
+        return Failure("provider_handshake", f"The AI connection was rejected (HTTP {code}).", 5, code)
     return Failure("application_error", "We couldn't update your claim. Your conversation remains in this session. Please retry.")
 
 
