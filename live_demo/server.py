@@ -722,9 +722,15 @@ MAX_PHOTOS = 20
 MAX_MESSAGE_BYTES = 800000
 
 
+def hosted_request(host: str) -> bool:
+    return os.getenv("VERCEL") == "1" and host == "smart-claim-ai-ten.vercel.app"
+
+
 def allowed_origin(origin: str | None, host: str, scheme="http") -> bool:
     if not origin:
         return False
+    if hosted_request(host):
+        return origin == f"https://{host}"
     return origin in set(_cors_origins()) | {f"{scheme}://{host}"}
 
 
@@ -734,8 +740,8 @@ def local_host(host: str) -> bool:
 
 @app.middleware("http")
 async def local_access(request: Request, call_next):
-    # Local-only demo: public serving requires a separate authenticated deployment design.
-    if not local_host(request.headers.get("host", "")) or request.client.host not in {"127.0.0.1", "::1", "testclient"}:
+    host = request.headers.get("host", "")
+    if not hosted_request(host) and (not local_host(host) or request.client.host not in {"127.0.0.1", "::1", "testclient"}):
         return Response("This demo accepts local connections only.", status_code=403)
     origin = request.headers.get("origin")
     if (origin and not allowed_origin(origin, request.headers.get("host", ""), request.url.scheme)) or (request.method not in {"GET", "HEAD", "OPTIONS"} and not origin):
@@ -1105,7 +1111,7 @@ async def stop_cleanup():
 @app.websocket("/ws/live")
 async def live_voice(websocket: WebSocket) -> None:
     host = websocket.headers.get("host", "")
-    if not local_host(host) or websocket.client.host not in {"127.0.0.1", "::1", "testclient"} or not allowed_origin(websocket.headers.get("origin"), host, "https" if websocket.url.scheme == "wss" else "http"):
+    if (not hosted_request(host) and (not local_host(host) or websocket.client.host not in {"127.0.0.1", "::1", "testclient"})) or not allowed_origin(websocket.headers.get("origin"), host, "https" if websocket.url.scheme == "wss" else "http"):
         await websocket.close(code=1008)
         return
     try:
